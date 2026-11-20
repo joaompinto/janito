@@ -19,6 +19,9 @@ Changes since `v4.54.0` (2026-11-19).
   to keep history in the persisted `~/.janito` volume.
 - Docker docs: how to change the container port and map the sessions directory
   to a host path or separate volume.
+- Web chat: Enter steers an active response at the next safe model step;
+  Ctrl/Cmd+Enter queues a follow-up after the response. The composer includes
+  Steer/Queue buttons with shortcut badges and a per-conversation pending-message list.
 
 ### Fixed
 
@@ -28,6 +31,10 @@ Changes since `v4.54.0` (2026-11-19).
 - Docker: web chat history is now actually persisted. Sessions no longer write
   to the read-only `/app` workspace; the image stores them in the
   `/home/appuser/.janito` volume via `JANITO_SESSIONS_DIR`.
+- Web chat shortcut discovery: keep Queue visible beside Send/Steer and display
+  shortcuts directly on the two buttons, without a separate help block.
+- Web chat cancellation and errors clear pending messages and roll back the
+  entire active turn, including steering instructions, without removing earlier turns.
 
 ## [v4.54.0](https://github.com/joaompinto/janito/compare/v4.53.0...v4.54.0) - 2026-11-19
 
