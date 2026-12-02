@@ -201,6 +201,27 @@ The server prints the URL it's listening on, then opens your default browser
   plus a totals footer. Handled entirely on the client — no tokens spent.
 - **Keyboard shortcuts** — Enter to send, Shift+Enter for newline
 
+## Long conversations and context limits
+
+Janito estimates the input size before each model request, including tool
+results and schemas, and reduces the output budget when the model's context
+window is known. For a custom or proxied model without known limits, Janito
+defaults to at most 16,384 output tokens unless you set `max-output-tokens`.
+Set `max-input-tokens` for that provider/model to the context window advertised
+by the endpoint. For example, if `custom` is your configured LiteLLM provider:
+
+```bash
+janito --provider custom --set model=deepseek-v4-flash-0731
+janito --provider custom --set max-input-tokens=262144
+```
+
+When a round has too little room to respond, Janito can summarize earlier
+messages for the current turn. The saved conversation stays intact. If the
+endpoint rejects a request for exceeding the context window, Janito can retry
+that round once before any response has streamed. If the active prompt or its
+tool results are too large on their own, shorten the input or continue in a new
+chat with the relevant details.
+
 ---
 
 ## Security
