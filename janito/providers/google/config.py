@@ -89,6 +89,7 @@ PROVIDER_CONFIG: dict = {
             "default_api_type": "Completions",  # built-in default (the first supported type)
             "max_input_tokens": 1048576,  # 1M
             "max_output_tokens": 65536,  # 64k
+            "separate_output_budget": True,
             # Gemini 3.x models reason by default and thinking cannot be
             # disabled for them.  Per the Gemini Flash reference,
             # reasoning_effort maps to the model's thinking_level, which
@@ -120,6 +121,7 @@ PROVIDER_CONFIG: dict = {
             "default_api_type": "Completions",  # built-in default (the first supported type)
             "max_input_tokens": 1048576,  # 1M
             "max_output_tokens": 65536,  # 64k
+            "separate_output_budget": True,
             # Gemini 3.x models reason by default and thinking cannot be
             # disabled for them.  Per the Gemini 3.7 Flash reference,
             # reasoning_effort maps to the model's thinking_level, which

@@ -59,11 +59,10 @@ from .context import (
     MIN_REQUEST_OUTPUT_TOKENS,
     MIN_USEFUL_OUTPUT_TOKENS,
     SUMMARY_OUTPUT_TOKENS,
-    RequestContext,
     available_output,
     context_rejection,
-    context_window_for,
     estimate_input,
+    request_context_for,
     summary_request,
 )
 from .tooling import reset_used_files, resolve_tools
@@ -206,14 +205,19 @@ async def _stream_turn(client, runner, call_kwargs, acc):
         yield ev
 
 
-async def _compact_history(client, runner, model, config, history, window, output_limit):
+async def _compact_history(client, runner, model, config, history, context):
     """Return a replacement prefix; never edit or execute the old transcript."""
     system_end = next((i for i, message in enumerate(history) if message["role"] != "system"), len(history))
     if system_end == len(history):
         return None
 
     request = summary_request(history[system_end:])
-    output = available_output(window, min(output_limit, SUMMARY_OUTPUT_TOKENS), estimate_input(request))
+    output = available_output(
+        context.window,
+        min(context.max_output, SUMMARY_OUTPUT_TOKENS),
+        estimate_input(request),
+        separate_output_budget=context.separate_output_budget,
+    )
     if output < MIN_REQUEST_OUTPUT_TOKENS:
         return None
     kwargs, acc = _turn_call_kwargs_and_acc(runner, model, config, [], request, output, None, None)
@@ -251,7 +255,7 @@ async def _budget_round(client, runner, model, config, tools, messages, context,
     if needs_compaction and not context.compaction_attempted:
         context.compaction_attempted = True
         context.compacted_prefix = await _compact_history(
-            client, runner, model, config, messages[: context.turn_start], context.window, context.max_output
+            client, runner, model, config, messages[: context.turn_start], context
         )
         if context.compacted_prefix is not None:
             request = context.messages_for(messages)
@@ -398,7 +402,7 @@ async def stream_prompt(
     allowed_tool_names = extract_tool_names(tools_schemas)
 
     max_output_tokens, preserve_thinking, reasoning_effort = _resolve_turn_config(effective_provider, model)
-    context = RequestContext(context_window_for(effective_provider, model), max_output_tokens, len(messages))
+    context = request_context_for(effective_provider, model, max_output_tokens, len(messages))
 
     messages.append({"role": "user", "content": prompt})
 

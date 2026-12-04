@@ -13,13 +13,15 @@ MIN_REQUEST_OUTPUT_TOKENS = 16  # Responses API minimum
 SUMMARY_OUTPUT_TOKENS = 4_096
 
 
-def context_window_for(provider: str, model: str) -> int | None:
-    """A proxy alias doesn't inherit the context window of a different model."""
+def request_context_for(provider: str, model: str, max_output: int, turn_start: int) -> "RequestContext":
+    """A proxy alias doesn't inherit context limits from a different model."""
     override = load_max_input_tokens(provider, model)
-    if override is not None:
-        return override
     found = get_provider(provider)
-    return found.models().get(model, {}).get("max_input_tokens") if found is not None else None
+    limits = found.models().get(model, {}) if found is not None else {}
+    window = override if override is not None else limits.get("max_input_tokens")
+    return RequestContext(
+        window, max_output, turn_start, separate_output_budget=limits.get("separate_output_budget", False)
+    )
 
 
 def _serialize(value) -> str:
@@ -32,13 +34,18 @@ def estimate_input(messages: list[dict], tools: list[dict] | None = None) -> int
     return (len(_serialize([messages, tools])) + 3) // 4
 
 
-def available_output(window: int | None, requested: int, input_tokens: int) -> int:
+def available_output(
+    window: int | None, requested: int, input_tokens: int, *, separate_output_budget: bool = False
+) -> int:
     if window is None:
         return requested
     # Estimation is model-independent, so leave room for tokenizer variance
     # and framing. The provider can still reject an underestimated request.
     margin = min(2_048, max(32, window // 20))
-    return min(requested, window - input_tokens - margin)
+    remaining = window - input_tokens - margin
+    if separate_output_budget:
+        return requested if remaining >= 0 else 0
+    return min(requested, remaining)
 
 
 @dataclass(frozen=True)
@@ -80,6 +87,7 @@ class RequestContext:
     window: int | None
     max_output: int
     turn_start: int
+    separate_output_budget: bool = False
     compacted_prefix: list[dict] | None = None
     compaction_attempted: bool = False
 
@@ -92,7 +100,9 @@ class RequestContext:
         if self.window is None:
             return self.max_output
         input_tokens = max(estimate_input(messages, tools), reported_input)
-        return available_output(self.window, self.max_output, input_tokens)
+        return available_output(
+            self.window, self.max_output, input_tokens, separate_output_budget=self.separate_output_budget
+        )
 
 
 def summary_request(history: list[dict]) -> list[dict]:

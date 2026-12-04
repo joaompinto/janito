@@ -204,9 +204,11 @@ The server prints the URL it's listening on, then opens your default browser
 ## Long conversations and context limits
 
 Janito estimates the input size before each model request, including tool
-results and schemas, and reduces the output budget when the model's context
-window is known. For a custom or proxied model without known limits, Janito
-defaults to at most 16,384 output tokens unless you set `max-output-tokens`.
+results and schemas, and reduces the output budget when the model has a known
+shared input/output window. Models with separate input and output limits keep
+their output budget as long as the input fits. For a custom or proxied model
+without known limits, Janito defaults to at most 16,384 output tokens unless
+you set `max-output-tokens`.
 Set `max-input-tokens` for that provider/model to the context window advertised
 by the endpoint. For example, if `custom` is your configured LiteLLM provider:
 

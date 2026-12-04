@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from janito.web.backend.agent import loop
-from janito.web.backend.agent.context import DEFAULT_OUTPUT_TOKENS, context_window_for
+from janito.web.backend.agent.context import DEFAULT_OUTPUT_TOKENS, RequestContext, request_context_for
 from janito.web.backend.config import WebServerConfig
 from janito.web.backend.events import DoneEvent, ErrorEvent, TokenEvent, ToolResultEvent, WaitingEvent
 
@@ -19,7 +19,10 @@ def run_chat(monkeypatch):
     monkeypatch.setattr(loop, "_record_web_turn", lambda *_: None)
 
     def run(messages, stream, *, window=None, output=100_000, tools=()):
-        monkeypatch.setattr(loop, "context_window_for", lambda *_: window)
+        def request_context(provider, model, max_output, turn_start):
+            return RequestContext(window, max_output, turn_start)
+
+        monkeypatch.setattr(loop, "request_context_for", request_context)
         monkeypatch.setattr(loop, "_resolve_turn_config", lambda *_: (output, None, None))
         monkeypatch.setattr(loop, "_stream_turn", stream)
 
@@ -145,5 +148,15 @@ def test_tool_round_uses_a_fresh_budget_without_replaying_tools(run_chat, monkey
 
 def test_unknown_alias_uses_web_fallback_and_no_assumed_window():
     model = "unknown-proxy-alias"
-    assert context_window_for("deepseek", model) is None
+    assert request_context_for("deepseek", model, DEFAULT_OUTPUT_TOKENS, 0).window is None
     assert loop._resolve_turn_config("deepseek", model)[0] == DEFAULT_OUTPUT_TOKENS
+
+
+@pytest.mark.parametrize(
+    ("model", "expected_output"),
+    [("gemini-3.8-flash", 65_536), ("gemini-4-argon", 46_528)],
+)
+def test_gemini_budgets_follow_model_limits(model, expected_output):
+    context = request_context_for("google", model, 65_536, 0)
+    assert context.output_for([], [], reported_input=1_000_000) == expected_output
+    assert context.output_for([], [], reported_input=1_100_000) <= 0
