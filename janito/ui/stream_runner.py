@@ -1,4 +1,4 @@
-"""Per-round stream runner: Rich spinner + Enter-to-cancel (UI-side).
+"""Per-round stream runner: working-composer cancellation or Rich spinner.
 
 The blocking work of each streaming round -- thread creation, the Rich
 spinner and Enter-to-cancel detection -- lives here.  It is a UI-side
@@ -7,6 +7,10 @@ concern **injected** by the caller through the ``UIConfig.stream_runner``:
 no spinner, no Enter-to-cancel -- keeping ``run_turn``/``Client.run_turn``
 purely API-side.  ``_make_turn_factory`` in ``cli/chat.py`` wires this runner
 in when it builds the ``UIConfig``.
+
+Interactive conversation turns install a scoped TurnInput: their busy composer
+owns stdin, Enter steers, and Ctrl+C sets the stream cancellation event. Runs
+without that composer retain the single-prompt spinner's Enter-to-cancel.
 """
 
 import logging
@@ -19,6 +23,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 # the clients that catch it (its ``partial_result`` carries the conversation
 # state forward), so it stays in the LLM domain.
 from ..llm_clients.client_support import RequestCancelled
+from ..llm_clients.turn_input import get_turn_input
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +82,15 @@ def _run_with_progress_bar(func, *args, **kwargs):
     it to ``func`` as a keyword argument, which is why the stream consumers
     (``_stream_response`` in each client module) accept ``cancel_event``.
     """
+    turn_input = get_turn_input()
+    if turn_input is not None:
+        # The busy prompt owns stdin and its toolbar replaces the spinner.
+        # Never consume Enter here or abandon a still-running stream worker.
+        turn_input.raise_if_cancelled()
+        result = func(*args, **kwargs, cancel_event=turn_input.cancel_event)
+        turn_input.raise_if_cancelled()
+        return result
+
     result = [None]
     exception = [None]
     cancel_event = threading.Event()

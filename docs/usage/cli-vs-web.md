@@ -55,7 +55,7 @@ Legend: ✅ available · — not available
 |---------|:---------:|:------:|
 | `/exit` | ✅ | — |
 | `clear` | ✅ | — |
-| `Ctrl+D` / `Ctrl+Z` (EOF), `Ctrl+C` (cancel + rollback), Enter (cancel, keep prompt) | ✅ | — |
+| `Ctrl+D` / `Ctrl+Z` (EOF), `Ctrl+C` (cancel + rollback) | ✅ | — |
 | `F2` (clear conversation), `F12` (Do It / continue existing plan) | ✅ | — |
 | `/help` | ✅ | — |
 | `/skills` | ✅ | — |
@@ -66,7 +66,9 @@ Legend: ✅ available · — not available
 | `/ask`, `/compact`, `/history`, `/multi`, `/notools`, `/plugins`, `/priv`, `/price`, `/prompt`, `/provider`, `/model`, `/api_types`, `/read`, `/rewind`, `/rw`, `/rwx`, `/rx`, `/status`, `/thinking`, `/write` | ✅ | — |
 | `!<shell command>` (run a command directly) | ✅ | — |
 | Command autocomplete for `/`-commands | ✅ | — |
-| Enter to send, `Shift+Enter` for newline | — | ✅ |
+| Enter to send when idle or steer while working | ✅ | ✅ |
+| `Ctrl+Enter` to queue while working | ✅ (terminal support required; Alt+Enter / Ctrl+J fallback) | ✅ (also Cmd+Enter) |
+| `Shift+Enter` for newline | — (use `/multi`) | ✅ |
 
 > The web chat only handles `/tools` on the client (rendered as a card panel).
 > Any other slash command typed into the web input box is sent to the model as
