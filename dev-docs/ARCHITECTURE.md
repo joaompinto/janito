@@ -203,6 +203,16 @@ imports it from the package root instead of from `cli/`.
   (`janito/shell/cmds/`): `/rewind`, `/history`, `/priv`, `/mcp`, `/skills`,
   `/tools`, `/changes`, `/ask`, `/multi`, ... Commands are registered through
   a small registry (`cmds/registry.py`).
+- **`shell/live_input.py`** owns the working terminal composer, using a joined
+  prompt_toolkit input thread while model/tool work stays on the calling
+  thread. A scoped, thread-safe `llm_clients/turn_input.py` inbox accepts Enter
+  steering and FIFO queued follow-ups. The shared client pipeline consumes
+  steering only at complete model/tool boundaries; per-backend hooks preserve
+  native history and Responses chaining. The final boundary atomically seals
+  steering so late submissions become follow-ups instead of disappearing.
+  The same scoped control supplies stream cancellation and tool-question input,
+  avoiding competing stdin readers. Queue draining and persistence remain shell
+  responsibilities; pending inputs are not persisted.
 - **`janito/shell/conversation.py`** â€” the single home for "where does the
   conversation live" (Completions-style `messages_history` vs stateless /
   server-side Responses items) and the `(role, content)` display rows

@@ -1,4 +1,4 @@
-"""Shortcut discovery must not depend on a response already being in flight."""
+"""Composer shortcuts follow the idle/busy action visibility."""
 
 from html.parser import HTMLParser
 
@@ -39,10 +39,10 @@ class _ComposerActions(HTMLParser):
                     break
 
 
-def test_both_action_buttons_show_their_shortcuts_without_a_busy_response():
+def test_primary_action_is_always_available_and_queue_is_busy_only():
     markup = _ComposerActions()
     markup.feed(make_environment().get_template("partials/input_area.html").render())
     assert markup.actions == {
         "steer": {"conditions": ["sessionId"], "keys": ["Enter"]},
-        "queue": {"conditions": ["sessionId"], "keys": ["Ctrl+Enter"]},
+        "queue": {"conditions": ["sessionId", "status !== 'idle'"], "keys": ["Ctrl+Enter"]},
     }

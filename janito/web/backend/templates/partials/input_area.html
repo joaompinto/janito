@@ -28,9 +28,10 @@
                         <span x-text="status === 'idle' ? 'Send' : 'Steer'"></span><kbd>Enter</kbd>
                     </button>
                     <button class="btn" data-composer-action="queue"
+                            x-show="status !== 'idle'"
                             @click="sendPrompt('queue')"
                             :disabled="!input.trim()"
-                            :title="status === 'idle' ? 'Send now — no response to queue behind (Ctrl+Enter or Cmd+Enter)' : 'Queue after the current response (Ctrl+Enter or Cmd+Enter)'">
+                            title="Queue after the current response (Ctrl+Enter or Cmd+Enter)">
                         Queue <kbd>Ctrl+Enter</kbd>
                     </button>
                 </div>

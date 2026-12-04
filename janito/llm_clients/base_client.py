@@ -57,6 +57,7 @@ from janito.tooling.used_files import reset_used_files
 
 from .api_config import APIConfig
 from .client_support import _is_rate_limit, _load_mcp, _retry_after_seconds
+from .turn_input import get_turn_input
 
 # Configure logger for this module
 logger = logging.getLogger(__name__)
@@ -273,8 +274,11 @@ class Client:
         # The report's provider / model / max tokens come from self.api_config,
         # handed to the observer alongside the stats when the turn finishes.
         token_stats: TurnInfo | None = None
+        turn_input = get_turn_input()
 
         while True:
+            if turn_input is not None:
+                self._append_steering(state, turn_input.take_steering())
             # Build the base call parameters for one round.
             call_kwargs = self._build_call_kwargs(
                 model,
@@ -311,6 +315,8 @@ class Client:
                 api_key=api_key,
                 model=model,
             )
+            if turn_input is not None:
+                turn_input.raise_if_cancelled()
 
             # In verbose mode, show a compact summary of the response.  The
             # server-side response id (Responses client) is extracted from the
@@ -340,12 +346,10 @@ class Client:
             # Display the assembled response (markdown in the CLI)
             self.observer.on_message(full_content)
 
-            # Check if the model wants to call tools
-            if tool_calls:
-                # Record the assistant's tool calls, execute every call and
-                # append the tool responses to the history, then loop to get
-                # the final response after the tool calls.
-                state = self._handle_tool_calls(tool_calls, full_content, reasoning_content, state, tool_executor)
+            state, continuing = self._advance_turn(
+                tool_calls, full_content, reasoning_content, state, tool_executor, turn_input
+            )
+            if continuing:
                 continue
 
             # No more tool calls, return the final response.  The end-of-turn
@@ -355,6 +359,31 @@ class Client:
             # elapsed wall-clock time, issue #99) and records the overall-use
             # accounting row (see RichTurnObserver).
             return self._finish_turn(full_content, reasoning_content, state, token_stats, turn_started)
+
+    def _advance_turn(self, tool_calls, full_content, reasoning_content, state, tool_executor, turn_input):
+        """Complete tools before steering, or seal the final-response boundary."""
+        if tool_calls:
+            state = self._handle_tool_calls(tool_calls, full_content, reasoning_content, state, tool_executor)
+            return state, True
+        if turn_input is not None:
+            prompts = turn_input.take_steering(final=True)
+            if prompts:
+                # Record this response before adding a user row; accounting
+                # is emitted only when the entire steered turn completes.
+                self._record_intermediate_response(full_content, reasoning_content, state)
+                self._append_steering(state, prompts)
+                return state, True
+        return state, False
+
+    def _append_steering(self, state, prompts):
+        if not prompts:
+            return
+        messages = state["messages"] if isinstance(state, dict) else state
+        for prompt in prompts:
+            messages.append({"role": "user", "content": prompt})
+
+    def _record_intermediate_response(self, full_content, reasoning_content, state):
+        self._finalize(full_content, reasoning_content, state)
 
     def _finish_turn(self, full_content, reasoning_content, state, token_stats, turn_started=None):
         """Finalize the turn and deliver the end-of-turn report.
