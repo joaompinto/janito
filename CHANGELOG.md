@@ -11,6 +11,7 @@ Changes since `v4.54.0` (2026-11-19).
 
 ### Added
 
+- `-V` is a short alias for `--version`.
 - `JANITO_WEB_PORT` environment variable sets the default web server port
   (overridden by `--web-port`). The Docker image uses it so the container port
   can be changed without overriding the command.

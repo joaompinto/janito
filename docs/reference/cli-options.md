@@ -176,7 +176,7 @@ sessions the server runs). See [Web UI](../usage/web-ui.md) for details.
 | `--log=<levels>` | Enable logging (e.g., `--log=info,debug` or `--log=warning,error`; valid levels: `debug`, `info`, `warning`, `error`, `critical`) |
 | `-v`, `--verbose` | Enable verbose output: model/backend/MCP info plus the API call parameters (messages shown as tail only) and a response summary |
 | `--no-history` | Don't persist interactive input history to file |
-| `--version` | Show version information and exit |
+| `-V`, `--version` | Show version information and exit |
 | `--help` | Show help message and exit |
 
 ## Examples
