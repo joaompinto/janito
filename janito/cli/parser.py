@@ -434,6 +434,7 @@ Note: --set and --set-api-key must be used in separate commands.
     parser.add_argument("--uninstall-skill", metavar="NAME", help="Uninstall a skill by name")
 
     parser.add_argument(
+        "-V",
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
