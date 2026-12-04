@@ -445,6 +445,22 @@ class ResponsesClient(Client):
             turn_items=state["turn_items"],
         )
 
+    def _append_steering(self, state, prompts):
+        if prompts and isinstance(state["input_items"], str):
+            state["input_items"] = [message_item("user", state["input_items"])]
+        for prompt in prompts:
+            item = message_item("user", prompt)
+            state["input_items"].append(item)
+            state["turn_items"].append(dict(item))
+            state["message_count"] += 1
+
+    def _record_intermediate_response(self, full_content, reasoning_content, state):
+        self._finalize(full_content, reasoning_content, state)
+        if not state["stateless_mode"]:
+            # The completed response is already chained by response_id.
+            # Send only new steering, not the previous request's input again.
+            state["input_items"] = []
+
 
 __all__ = [
     "ConversationResult",

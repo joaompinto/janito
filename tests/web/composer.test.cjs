@@ -32,6 +32,26 @@ function component() {
     return { comp, store, sent };
 }
 
+test('the composer shows Send when idle and Steer plus Queue in every busy state', () => {
+    const template = fs.readFileSync(path.resolve(
+        __dirname, '../../janito/web/backend/templates/partials/input_area.html'
+    ), 'utf8');
+    const buttons = [...template.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+    const primary = buttons.find(([, attrs]) => attrs.includes('data-composer-action="steer"'));
+    const queue = buttons.find(([, attrs]) => attrs.includes('data-composer-action="queue"'));
+    const queueCondition = queue[1].match(/\bx-show="([^"]+)"/)[1];
+    const primaryLabel = primary[2].match(/\bx-text="([^"]+)"/)[1];
+    const { comp, store } = component();
+    for (const status of ['idle', 'waiting', 'streaming', 'tool_running']) {
+        comp._setStatus(store, status);
+        comp.status = status;
+        const context = vm.createContext({ status: comp.status });
+        const busy = status !== 'idle';
+        assert.equal(vm.runInContext(queueCondition, context), busy);
+        assert.equal(vm.runInContext(primaryLabel, context), busy ? 'Steer' : 'Send');
+    }
+});
+
 test('Enter steers; Ctrl/Cmd+Enter queues; multiline and composition do not submit', () => {
     const { comp } = component();
     const sent = [];

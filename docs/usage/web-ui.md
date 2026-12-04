@@ -211,8 +211,9 @@ The server prints the URL it's listening on, then opens your default browser
   Ctrl/Cmd+Enter queues while busy (sends normally when idle); Shift+Enter
   inserts a newline. Ctrl+C stops the active turn; F2 clears the conversation.
   Shortcuts appear directly on the two buttons: **Send / Steer — Enter** and
-  **Queue — Ctrl+Enter**, without a separate help block. Queue stays visible
-  when idle; its tooltip explains that it sends immediately if nothing is running.
+  **Queue — Ctrl+Enter**, without a separate help block. Only **Send** is shown
+  when idle; while the agent is working, **Steer** replaces Send and **Queue**
+  appears beside it.
 
 ## Long conversations and context limits
 
