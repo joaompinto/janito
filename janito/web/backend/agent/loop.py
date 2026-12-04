@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from janito.general_config import get_active_provider, resolve_api_type
-from janito.model_settings import FALLBACK_MAX_OUTPUT_TOKENS, resolve_model_settings
+from janito.model_settings import resolve_model_settings
 from janito.llm_adapters.anthropic import accumulator as anthropic_accumulator
 from janito.llm_adapters.anthropic import build_call_kwargs as build_anthropic_kwargs
 from janito.llm_adapters.completions import accumulator as completions_accumulator
@@ -54,25 +54,30 @@ from . import completions as completions_runner
 from . import dashscope as dashscope_runner
 from . import gemini as gemini_runner
 from . import responses as responses_runner
+from .context import (
+    DEFAULT_OUTPUT_TOKENS,
+    MIN_REQUEST_OUTPUT_TOKENS,
+    MIN_USEFUL_OUTPUT_TOKENS,
+    SUMMARY_OUTPUT_TOKENS,
+    available_output,
+    context_rejection,
+    estimate_input,
+    request_context_for,
+    summary_request,
+)
 from .tooling import reset_used_files, resolve_tools
 from .turn import run_tool_turn
 
 logger = logging.getLogger(__name__)
 
 
-def _resolve_turn_config(config, effective_provider, model):
-    """Resolve max tokens / preserve_thinking / reasoning level for the turn.
-
-    Thin web entry point over the shared
-    :func:`janito.model_settings.resolve_model_settings` service: a
-    model-scoped config override wins, then the model's built-in default,
-    then ``FALLBACK_MAX_OUTPUT_TOKENS``. Web-specific session overrides
-    stay with the caller; ``config`` is kept for signature compatibility.
-    """
+def _resolve_turn_config(effective_provider, model):
+    """Resolve web settings, with a modest output default for proxy aliases."""
     return resolve_model_settings(
         effective_provider,
         model,
-        fallback_max_output_tokens=FALLBACK_MAX_OUTPUT_TOKENS,
+        fallback_max_output_tokens=DEFAULT_OUTPUT_TOKENS,
+        exact_model_output_limit=True,
     )
 
 
@@ -200,6 +205,109 @@ async def _stream_turn(client, runner, call_kwargs, acc):
         yield ev
 
 
+async def _compact_history(client, runner, model, config, history, context):
+    """Return a replacement prefix; never edit or execute the old transcript."""
+    system_end = next((i for i, message in enumerate(history) if message["role"] != "system"), len(history))
+    if system_end == len(history):
+        return None
+
+    request = summary_request(history[system_end:])
+    output = available_output(
+        context.window,
+        min(context.max_output, SUMMARY_OUTPUT_TOKENS),
+        estimate_input(request),
+        separate_output_budget=context.separate_output_budget,
+    )
+    if output < MIN_REQUEST_OUTPUT_TOKENS:
+        return None
+    kwargs, acc = _turn_call_kwargs_and_acc(runner, model, config, [], request, output, None, None)
+    # Some adapters include provider-native tools even with no function tools.
+    kwargs.pop("tools", None)
+    kwargs.pop("tool_choice", None)
+    for body in (kwargs, kwargs.get("extra_body", {})):
+        body.pop("enable_code_interpreter", None)
+        body.pop("enable_search", None)
+
+    try:
+        async for _ in _stream_turn(client, runner, kwargs, acc):
+            pass  # Recap tokens are internal.
+    except Exception as error:  # noqa: BLE001 - arbitrary SDK errors
+        logger.warning("Context compaction failed: %s", error)
+        return None
+    _record_web_turn(config.effective_provider, model, TurnInfo.from_usage(acc.usage_object()))
+    recap = acc.full_content().strip()
+    if not recap or acc.tool_calls_list():
+        return None
+    prefix = [*history[:system_end], {"role": "assistant", "content": f"[RECAP OF PRIOR WORK]\n{recap}"}]
+    return prefix if estimate_input(prefix) < estimate_input(history) else None
+
+
+async def _budget_round(client, runner, model, config, tools, messages, context, rejection, rejected_output):
+    request = context.messages_for(messages)
+    reported_input = rejection.input_tokens if rejection is not None else None
+    output = context.output_for(request, tools, reported_input or 0)
+    if rejected_output is not None and output >= rejected_output:
+        # The provider rejected a request our estimate thought would fit.
+        output = min(output, rejected_output // 2, MIN_USEFUL_OUTPUT_TOKENS)
+
+    output_target = min(MIN_USEFUL_OUTPUT_TOKENS, context.max_output)
+    needs_compaction = output < output_target or (rejection is not None and reported_input is None)
+    if needs_compaction and not context.compaction_attempted:
+        context.compaction_attempted = True
+        context.compacted_prefix = await _compact_history(
+            client, runner, model, config, messages[: context.turn_start], context
+        )
+        if context.compacted_prefix is not None:
+            request = context.messages_for(messages)
+            output = context.output_for(request, tools)
+    return request, output
+
+
+@dataclass(frozen=True)
+class _CompletedRound:
+    accumulator: Any
+    output_limit: int
+
+
+async def _stream_budgeted_round(
+    client, runner, model, config, tools, messages, context, preserve_thinking, reasoning_effort
+) -> AsyncGenerator[AgentEvent | _CompletedRound, None]:
+    rejection = None
+    rejected_output = None
+    for attempt in range(2):
+        request, output = await _budget_round(
+            client, runner, model, config, tools, messages, context, rejection, rejected_output
+        )
+        if output < MIN_REQUEST_OUTPUT_TOKENS:
+            yield ErrorEvent(
+                message="The request exceeds the model's context window. Shorten the prompt or start a new chat."
+            )
+            return
+
+        kwargs, acc = _turn_call_kwargs_and_acc(
+            runner, model, config, tools, request, output, preserve_thinking, reasoning_effort
+        )
+        streamed = False
+        try:
+            async for event in _stream_turn(client, runner, kwargs, acc):
+                streamed = True
+                yield event
+        except Exception as error:  # noqa: BLE001 - arbitrary SDK errors
+            rejection = context_rejection(error)
+            if rejection is not None and not streamed and attempt == 0:
+                rejected_output = output
+                if rejection.window is not None:
+                    context.window = min(context.window or rejection.window, rejection.window)
+                continue
+            logger.error("API streaming error: %s", error)
+            hint = " Try shortening the prompt or starting a new chat." if rejection is not None else ""
+            yield ErrorEvent(message=f"API error: {error!s}{hint}")
+            return
+
+        yield _CompletedRound(acc, output)
+        return
+
+
 def _fold_turn_usage(turn_stats: TurnInfo | None, acc) -> TurnInfo | None:
     """Fold one round's usage into the turn-level cumulative totals.
 
@@ -276,11 +384,6 @@ async def stream_prompt(
             cli_provider=effective_provider,
             cli_api_type=api_type,
         )
-    except (ValueError, OSError, RuntimeError) as e:
-        yield ErrorEvent(message=str(e))
-        return
-
-    try:
         client = _create_agent_client(runner, base_url, api_key)
     except (ValueError, TypeError, RuntimeError, OSError) as e:
         yield ErrorEvent(message=str(e))
@@ -298,7 +401,8 @@ async def stream_prompt(
     # the web UI has no per-message tool override).
     allowed_tool_names = extract_tool_names(tools_schemas)
 
-    max_output_tokens, preserve_thinking, reasoning_effort = _resolve_turn_config(config, effective_provider, model)
+    max_output_tokens, preserve_thinking, reasoning_effort = _resolve_turn_config(effective_provider, model)
+    context = request_context_for(effective_provider, model, max_output_tokens, len(messages))
 
     messages.append({"role": "user", "content": prompt})
 
@@ -306,32 +410,30 @@ async def stream_prompt(
     # lost when the accumulator is discarded each round (see _fold_turn_usage).
     turn_stats: TurnInfo | None = None
 
-    first_turn = True
+    phase = "initial"
     while True:
-        call_kwargs, acc = _turn_call_kwargs_and_acc(
+        yield WaitingEvent(phase=phase)
+        phase = "after_tools"
+        completed = None
+        async for event in _stream_budgeted_round(
+            client,
             runner,
             model,
             config,
             tools_schemas,
             messages,
-            max_output_tokens,
+            context,
             preserve_thinking,
             reasoning_effort,
-        )
-
-        # Signal the browser that we're waiting for the API (replaces CLI spinner)
-        yield WaitingEvent(phase="initial" if first_turn else "after_tools")
-        first_turn = False
-
-        # --- Stream the completion, yielding tokens as they arrive ---
-        try:
-            async for ev in _stream_turn(client, runner, call_kwargs, acc):
-                yield ev
-        except Exception as e:  # noqa: BLE001 - arbitrary SDK errors
-            logger.error(f"API streaming error: {e}")
-            yield ErrorEvent(message=f"API error: {e!s}")
+        ):
+            if isinstance(event, _CompletedRound):
+                completed = event
+            else:
+                yield event
+        if completed is None:
             return
 
+        acc = completed.accumulator
         full_content = acc.full_content()
 
         # Fold this round's usage into the turn totals (the accumulator is
@@ -354,7 +456,7 @@ async def stream_prompt(
         # --- No tool calls: final response ---
         messages.append(_build_assistant_message(acc, full_content))
 
-        usage_event = usage_event_from_usage(acc.usage_object(), max_tokens=max_output_tokens)
+        usage_event = usage_event_from_usage(acc.usage_object(), max_tokens=completed.output_limit)
         if usage_event:
             # Attach the cumulative turn totals (tool-call rounds included)
             # to the final-round usage event when the turn spanned several

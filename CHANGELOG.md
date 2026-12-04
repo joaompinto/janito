@@ -22,6 +22,9 @@ Changes since `v4.54.0` (2026-11-19).
 
 ### Fixed
 
+- Web and ACP now budget output against the model's available context on each
+  request. Context-window rejections can recover with a smaller output budget
+  or a recap of earlier messages while keeping the original chat history.
 - Docker `HEALTHCHECK` no longer reports the container unhealthy when
   `JANITO_WEB_TOKEN` is set: the health check moved from the protected
   `/api/health` to the public `/health`.
