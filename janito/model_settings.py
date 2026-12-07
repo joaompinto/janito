@@ -22,6 +22,7 @@ def resolve_model_settings(
     *,
     effort_override: str | None = None,
     fallback_max_output_tokens: int | None = FALLBACK_MAX_OUTPUT_TOKENS,
+    exact_model_output_limit: bool = False,
 ) -> tuple[int | None, object, str | None]:
     """Resolve ``(max_output_tokens, preserve_thinking, reasoning_effort)``.
 
@@ -36,6 +37,8 @@ def resolve_model_settings(
         model: Effective model name (may be ``None``).
         effort_override: Explicit ``--effort`` value winning over config.
         fallback_max_output_tokens: Final fallback for max output tokens.
+        exact_model_output_limit: Use built-in output limits only for an exact
+            model match; an unknown proxy alias may have different limits.
 
     Returns:
         ``(max_output_tokens, preserve_thinking, reasoning_effort)``.
@@ -45,9 +48,11 @@ def resolve_model_settings(
 
     found = get_provider(provider) if provider else None
     if found is not None and model:
-        builtin_max = found.model_config(model).get("max_output_tokens")
-        builtin_preserve = found.model_config(model).get("preserve_thinking")
-        builtin_effort = found.model_config(model).get("default_reasoning_effort")
+        model_config = found.model_config(model)
+        limits = found.models().get(model, {}) if exact_model_output_limit else model_config
+        builtin_max = limits.get("max_output_tokens")
+        builtin_preserve = model_config.get("preserve_thinking")
+        builtin_effort = model_config.get("default_reasoning_effort")
     else:
         builtin_max = None
         builtin_preserve = None
