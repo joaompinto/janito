@@ -203,6 +203,16 @@ imports it from the package root instead of from `cli/`.
   (`janito/shell/cmds/`): `/rewind`, `/history`, `/priv`, `/mcp`, `/skills`,
   `/tools`, `/changes`, `/ask`, `/multi`, ... Commands are registered through
   a small registry (`cmds/registry.py`).
+- **`shell/live_input.py`** owns the working terminal composer, using a joined
+  prompt_toolkit input thread while model/tool work stays on the calling
+  thread. A scoped, thread-safe `llm_clients/turn_input.py` inbox accepts Enter
+  steering and FIFO queued follow-ups. The shared client pipeline consumes
+  steering only at complete model/tool boundaries; per-backend hooks preserve
+  native history and Responses chaining. The final boundary atomically seals
+  steering so late submissions become follow-ups instead of disappearing.
+  The same scoped control supplies stream cancellation and tool-question input,
+  avoiding competing stdin readers. Queue draining and persistence remain shell
+  responsibilities; pending inputs are not persisted.
 - **`janito/shell/conversation.py`** â€” the single home for "where does the
   conversation live" (Completions-style `messages_history` vs stateless /
   server-side Responses items) and the `(role, content)` display rows
@@ -584,6 +594,14 @@ interactive-shell command.
 - **Frontend** (`janito/web/frontend/`): plain HTML/JS/CSS (Alpine.js) with
   WebSocket chat, session list, settings drawer, tool-call cards and a prompt
   modal.
+- **Mid-turn input**: the WebSocket reader routes `prompt` frames with
+  `mode=steer` to a per-turn live inbox, passed explicitly to `stream_prompt`.
+  The agent drains it only between complete model/tool rounds, never between
+  a tool call and its results. Other busy prompts enter a FIFO follow-up queue
+  drained by the chat router after `done`. `prompt_started` events synchronize
+  browser message rows; a per-session UI turn boundary makes cancellation
+  roll back all steering rows with the active turn. Cancel/errors clear both
+  inboxes; pending entries are connection-local, not persisted drafts.
 
 ---
 
