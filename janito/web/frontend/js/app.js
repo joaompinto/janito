@@ -19,11 +19,8 @@
 //
 // Theme
 // -----
-// Two palettes live in css/theme.css: `:root` (light, the default) and
-// `html[data-theme="dark"]` (dark, the original janito CLI look). The choice
-// is persisted in localStorage and, to avoid a flash of the wrong theme,
-// restored BEFORE first paint by a tiny inline script in index.html. Here we
-// simply mirror that state so the topbar switcher can bind to it.
+// base.html applies the saved override or browser preference before first
+// paint. Keep the topbar switcher in sync with the displayed theme.
 
 function appComponent() {
     return {
@@ -35,10 +32,9 @@ function appComponent() {
         _toastTimer: null,
 
         init() {
-            // Pick up whatever the pre-paint script (or the absence of it) set.
-            this.theme = document.documentElement.getAttribute('data-theme') === 'dark'
-                ? 'dark'
-                : 'light';
+            const syncTheme = () => this.setTheme(resolveTheme());
+            syncTheme();
+            darkThemePreference.addEventListener('change', syncTheme);
 
             // Transient notifications broadcast by nested components
             // (e.g. the provider switcher).  The toast element lives at the
@@ -59,18 +55,15 @@ function appComponent() {
 
         setTheme(theme) {
             this.theme = theme;
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            } else {
-                document.documentElement.removeAttribute('data-theme');
-            }
-            try {
-                localStorage.setItem('janito-theme', theme);
-            } catch (e) { /* storage unavailable — theme just won't persist */ }
+            document.documentElement.dataset.theme = theme;
         },
 
         toggleTheme() {
-            this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
+            themeOverride = this.theme === 'dark' ? 'light' : 'dark';
+            this.setTheme(themeOverride);
+            try {
+                localStorage.setItem('janito-theme', themeOverride);
+            } catch (e) { /* storage unavailable — theme just won't persist */ }
         },
 
         toggleSettings() {

@@ -28,6 +28,9 @@ feature-by-feature breakdown is on [CLI vs Web UI](cli-vs-web.md); in short:
 - Session sidebar (new chat, delete, rename, auto-naming) with persistence to
   `./.janito/sessions/` (override with `JANITO_SESSIONS_DIR`)
 - Settings drawer and provider switcher (runtime model / providers / API keys)
+- Light and dark themes follow your browser preference by default. Choosing a
+  theme with the topbar switch saves that choice in this browser and overrides
+  its preference on future visits.
 - MCP dashboard (connect / disconnect services)
 - `/tools` rendered as a client-side card panel (the only slash command the web
   chat handles locally)

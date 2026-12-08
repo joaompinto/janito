@@ -1,22 +1,8 @@
 /* Janito Web — design tokens
  *
- * Light mode is the DEFAULT (:root), a cool "daylight" companion to the
- * dark palette (matches the janito CLI / Tokyo Night). Dark mode activates
- * via <html data-theme="dark"> (toggle in the topbar). The choice is
- * persisted in localStorage and re-applied before first paint by an inline
- * script in index.html.
- *
- * Also holds the base element resets and the theme cross-fade transition.
- */
-
-/* Janito Web — dual theme
- *
- * Light mode is the DEFAULT (`:root`), a cool "daylight" companion to the
- * dark palette, which matches the janito CLI (Tokyo Night). Dark mode is
- * activated by setting <html data-theme="dark"> (toggle in the topbar).
- *
- * The chosen theme is persisted in localStorage and re-applied before first
- * paint by the inline script in index.html.
+ * Light mode is the CSS fallback (:root). Dark mode activates via
+ * <html data-theme="dark">. Before first paint, base.html resolves the
+ * theme from a saved topbar choice or the browser's color preference.
  *
  * Code blocks and terminal-style output intentionally keep a dark surface
  * in BOTH themes — they read as embedded terminals, and the loaded
