@@ -7,12 +7,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
 
-    <!-- Apply the saved theme BEFORE first paint (light is the default) -->
+    <!-- Resolve the theme before first paint. -->
     <script>
+        const darkThemePreference = window.matchMedia('(prefers-color-scheme: dark)');
+        let themeOverride = null;
         try {
-            var saved = localStorage.getItem('janito-theme');
-            if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-        } catch (e) { /* storage unavailable — fall back to light */ }
+            const saved = localStorage.getItem('janito-theme');
+            if (saved === 'light' || saved === 'dark') themeOverride = saved;
+        } catch (e) { /* storage unavailable — follow the browser preference */ }
+        function resolveTheme() {
+            return themeOverride ?? (darkThemePreference.matches ? 'dark' : 'light');
+        }
+        document.documentElement.dataset.theme = resolveTheme();
     </script>
 
     <!-- Theme -->
