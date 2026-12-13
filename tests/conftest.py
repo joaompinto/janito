@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from e2e_harness import FakeLLMServer, JanitoE2E
 from janito.llm_adapters.observer import NullObserver
 from janito.llm_clients.api_config import APIConfig
 from janito.ui.config import UIConfig
@@ -104,6 +105,27 @@ def _isolate_process_global_state():
     tools_registry._disabled_toolsets.update(saved_disabled)
     tools_registry._skills_enabled = saved_skills
     tools_registry._tools_loading_enabled = saved_loading
+
+
+# --- End-to-end fixtures (tests/e2e/) --------------------------------------
+# The harness classes live in tests/e2e_harness.py, NOT in a
+# tests/e2e/conftest.py: pytest imports every conftest.py as the top-level
+# module ``conftest``, so a subdirectory conftest shadows this root one
+# and breaks the many tests doing ``from conftest import make_config``.
+
+
+@pytest.fixture()
+def fake_llm():
+    """Scripted OpenAI-compatible fake LLM server (see e2e_harness)."""
+    server = FakeLLMServer().start()
+    yield server
+    server.stop()
+
+
+@pytest.fixture()
+def e2e(tmp_path, fake_llm) -> JanitoE2E:
+    """Real-``janito``-subprocess driver in an isolated tmp workspace."""
+    return JanitoE2E(tmp_path, fake_llm)
 
 
 def make_config(
