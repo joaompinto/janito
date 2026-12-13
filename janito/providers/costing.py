@@ -124,7 +124,7 @@ def _provider_cost_raw(
         return None
     base = found.base_name or found.name
     try:
-        get_cost = getattr(_cost_module(base), "get_cost")
+        get_cost = _cost_module(base).get_cost
         if now is None:
             return get_cost(model, input, output, cached, is_reference=is_reference)
         return get_cost(model, input, output, cached, now=now, is_reference=is_reference)

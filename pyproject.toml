@@ -7,7 +7,7 @@ name = "janito"
 dynamic = ["version"]
 description = "AI Coding Agent with tools, MCP, and skills"
 readme = "README.md"
-authors = [{name = "Janito Developer", email = "developer@example.com"}]
+authors = [{name = "Janito contributors"}]
 license = "MIT"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -27,7 +27,7 @@ dependencies = [
     "rich>=10.0.0",
     "prompt-toolkit>=3.0.0",
     "requests>=2.28.0",
-    "pathspec>=0.11.0",
+    "pathspec>=1.0.0",
     "questionary>=2.1.1",
 ]
 
@@ -72,16 +72,31 @@ line-length = 120
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["BLE", "C901", "E", "F", "UP", "W"]
+select = ["B", "BLE", "C901", "E", "F", "S", "UP", "W"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
-[tool.black]
-line-length = 120
+# Intentional execution/URL surface of an AI coding agent: subprocess use with
+# argv lists (no shell) for git/MCP servers/tasks/browser tools, URL fetching
+# for the net tools, and the interactive shell's explicit `!cmd` escape.
+# Enabled `S` guards the rest of the tree against new shell/unsafe calls.
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"janito/_version.py" = ["S603", "S607"]
+"janito/cli/handlers/skills.py" = ["S603"]
+"janito/mcp_client/stdio.py" = ["S603"]
+"janito/taskmanager/manager.py" = ["S603"]
+"janito/tools/net/headless_browse.py" = ["S603"]
+"janito/tools/system/_streaming.py" = ["S603"]
+"janito/tools/net/get_url.py" = ["S310"]
+"janito/tools/net/web_search.py" = ["S310"]
+"janito/tools/janitoweb/create_image.py" = ["S310"]
+"janito/shell/interactive.py" = ["S602", "S605"]
 
-[tool.isort]
-profile = "black"
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
 
 [tool.uv]
 # Install the dev dependency group by default when running `uv sync`.
@@ -90,6 +105,7 @@ default-groups = ["dev"]
 [dependency-groups]
 dev = [
     "detect-secrets>=1.5.0",
+    "mypy>=1.11",
     "pre-commit>=4.6.1",
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -98,7 +114,7 @@ dev = [
     "tox>=4.0",
 ]
 docs = [
-    "mkdocs>=1.5.0",
-    "mkdocs-material>=9.0.0",
-    "mkdocs-git-revision-date-localized-plugin>=1.2.0",
+    # The documentation workflow builds with zensical (uvx zensical build);
+    # keep the local toolchain identical to CI instead of a parallel mkdocs set.
+    "zensical>=0.0.67",
 ]

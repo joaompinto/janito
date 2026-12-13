@@ -27,7 +27,7 @@ def _win32_prompt_session_stub(monkeypatch):
         return
     try:
         import janito.shell.session as session_mod
-    except Exception:
+    except Exception:  # noqa: BLE001 - optional-module guard; skip stubbing when unavailable
         yield
         return
 

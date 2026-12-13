@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 # ----------------------------------------------------------------------
 
 AUTHORIZE_URL = "https://auth.openai.com/api/accounts/authorize"
-TOKEN_URL = "https://auth.openai.com/api/accounts/oauth/token"
+TOKEN_URL = "https://auth.openai.com/api/accounts/oauth/token"  # noqa: S105 - endpoint URL, not a credential
 JWKS_URL = "https://auth.openai.com/.well-known/jwks.json"
 ISSUER = "https://auth.openai.com"
 RESOURCE = "https://api.openai.com/v1"
@@ -200,7 +200,11 @@ class _CallbackHandler(BaseHTTPRequestHandler):
             }
             self._respond(200, "Authentication complete. You can close this tab.")
         except Exception as e:  # noqa: BLE001 - report via error slot
-            type(self).error = e if isinstance(e, ChatGPTAuthError) else ChatGPTAuthError(str(e), kind="invalid_callback")
+            type(self).error = (
+                e
+                if isinstance(e, ChatGPTAuthError)
+                else ChatGPTAuthError(str(e), kind="invalid_callback")
+            )
             try:
                 self._respond(400, "Login failed. You can close this tab.")
             except OSError:
@@ -269,7 +273,7 @@ def await_callback(
     finally:
         try:
             server.shutdown()
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - best-effort cleanup; shutdown errors are irrelevant here
             pass
         worker.join(timeout=5)
         server.server_close()
@@ -578,7 +582,7 @@ def do_login(
         import webbrowser
 
         webbrowser.open(auth_url)
-    except Exception:  # noqa: BLE001 - browser open is best-effort; URL is printed
+    except Exception:  # noqa: BLE001, S110 - browser open is best-effort; URL is printed
         pass
     params = await_callback(server, handler, timeout=timeout)
 

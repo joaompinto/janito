@@ -407,7 +407,7 @@ class Client:
                     raise
                 wait = _retry_after_seconds(e)
                 if wait is None:
-                    wait = retry_interval + random.uniform(0, 0.5)
+                    wait = retry_interval + random.uniform(0, 0.5)  # noqa: S311 - retry jitter only, not security-sensitive
                     retry_interval = min(retry_interval * 2, 60.0)
                 if waited + wait > 300.0:
                     raise

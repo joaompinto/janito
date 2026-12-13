@@ -263,7 +263,7 @@ class ChangesTracker:
             if console is not None:
                 try:
                     console.print(f"[red]Failed to render changes: {e}[/red]")
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001, S110 - fallback render must never break the shell report
                     pass
 
     # ------------------------------------------------------------------

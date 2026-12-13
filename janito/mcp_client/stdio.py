@@ -225,7 +225,7 @@ class StdioTransport(MCPTransport):
                 del self._response_queues[response_id]
                 return extract_result(response_message)
         except queue.Empty:
-            raise RequestTimeoutError(f"Request {method} timed out")
+            raise RequestTimeoutError(f"Request {method} timed out") from None
 
         return {}
 

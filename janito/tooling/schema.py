@@ -9,11 +9,12 @@ focused on discovery, toolset management and lookups.
 
 import inspect
 import re
+import types
 from collections.abc import Callable
-from typing import Any, Union, get_type_hints
+from typing import Annotated, Any, Union, get_args, get_origin, get_type_hints
 
 
-def _parse_docstring(docstring: str, func_name: str):
+def _parse_docstring(docstring: str, func_name: str) -> tuple[str, dict[str, str]]:
     """Extract the main description and per-parameter descriptions."""
     description = docstring.split("\n")[0] if docstring else f"Function {func_name}"
 
@@ -34,11 +35,33 @@ def _parse_docstring(docstring: str, func_name: str):
     return description, param_descriptions
 
 
-def _resolve_array_items_type(args: tuple) -> str:
+def _unwrap_hint(hint: Any) -> Any:
+    """Strip ``Annotated`` wrappers and single-type ``Optional`` unions.
+
+    Handles both spellings of an optional hint: ``typing.Optional[X]``
+    (``get_origin`` is ``typing.Union``) and the PEP 604 ``X | None``
+    (an instance of ``types.UnionType``, whose ``__origin__`` is ``None`` --
+    the case the previous ``__origin__ is Union`` check silently missed,
+    degrading every ``X | None`` parameter to ``"string"``).
+    """
+    while True:
+        origin = get_origin(hint)
+        if origin is Annotated:
+            hint = get_args(hint)[0]
+            continue
+        if origin is Union or isinstance(hint, types.UnionType):
+            non_none = [arg for arg in get_args(hint) if arg is not type(None)]
+            if len(non_none) == 1 and len(non_none) < len(get_args(hint)):
+                hint = non_none[0]
+                continue
+        return hint
+
+
+def _resolve_array_items_type(args: tuple[Any, ...]) -> str:
     """Map the first list item hint to a JSON schema type."""
     if not args:
         return "string"
-    item_hint = args[0]
+    item_hint = _unwrap_hint(args[0])
     if item_hint is int:
         return "integer"
     if item_hint is float:
@@ -48,40 +71,27 @@ def _resolve_array_items_type(args: tuple) -> str:
     return "string"
 
 
-def _resolve_type_info(hint):
+def _resolve_type_info(hint: Any) -> tuple[str, str, bool]:
     """Map a type hint to ``(param_type, items_type, is_array)``."""
-    param_type = "string"  # default
-    items_type = "string"  # default for array items
-    is_array = False
+    hint = _unwrap_hint(hint)
+    origin = get_origin(hint)
 
-    origin = getattr(hint, "__origin__", None)
-    args = getattr(hint, "__args__", ())
-
-    # Unwrap Optional (Union with None)
-    if origin is Union and type(None) in args:
-        # Get the non-None type
-        non_none_args = [a for a in args if a is not type(None)]
-        if len(non_none_args) == 1:
-            hint = non_none_args[0]
-            origin = getattr(hint, "__origin__", None)
-            args = getattr(hint, "__args__", ())
-
-    # Handle List[T] or List
+    # Handle list[T] / List[T] / bare list
     if hint is list or origin is list:
-        is_array = True
-        items_type = _resolve_array_items_type(args)
-    elif hint is int:
-        param_type = "integer"
-    elif hint is float:
-        param_type = "number"
-    elif hint is bool:
-        param_type = "boolean"
-    # For other types, keep as string
+        return "string", _resolve_array_items_type(get_args(hint)), True
+    if hint is int:
+        return "integer", "string", False
+    if hint is float:
+        return "number", "string", False
+    if hint is bool:
+        return "boolean", "string", False
+    if hint is dict or origin is dict:
+        return "object", "string", False
+    # For other types (including multi-type unions), keep as string
+    return "string", "string", False
 
-    return param_type, items_type, is_array
 
-
-def get_function_schema(func: Callable) -> dict[str, Any]:
+def get_function_schema(func: Callable[..., Any]) -> dict[str, Any]:
     """
     Generate a JSON schema for a function based on its signature and docstring.
 
@@ -103,13 +113,13 @@ def get_function_schema(func: Callable) -> dict[str, Any]:
     type_hints = get_type_hints(func)
 
     # Build parameters schema
-    properties = {}
-    required_params = []
+    properties: dict[str, dict[str, Any]] = {}
+    required_params: list[str] = []
 
     for param_name, param in sig.parameters.items():
         # Determine parameter type
         hint = type_hints.get(param_name)
-        if hint:
+        if hint is not None:
             param_type, items_type, is_array = _resolve_type_info(hint)
         else:
             param_type, items_type, is_array = "string", "string", False

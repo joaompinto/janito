@@ -146,7 +146,7 @@ def _coerce_int_value(key: str, value) -> int:
     try:
         return int(value)
     except ValueError:
-        raise ValueError(f"Config key '{key}' requires an integer value, got: {value!r}")
+        raise ValueError(f"Config key '{key}' requires an integer value, got: {value!r}") from None
 
 
 def _coerce_list_value(key: str, value) -> list[str]:
@@ -169,7 +169,9 @@ def _coerce_list_value(key: str, value) -> list[str]:
             try:
                 parsed = _json.loads(raw)
             except ValueError:
-                raise ValueError(f"Config key '{key}' requires a comma-separated list " f"or JSON list, got: {value!r}")
+                raise ValueError(
+                    f"Config key '{key}' requires a comma-separated list or JSON list, got: {value!r}"
+                ) from None
             if not isinstance(parsed, list):
                 raise ValueError(f"Config key '{key}' requires a comma-separated list " f"or JSON list, got: {value!r}")
             items = parsed

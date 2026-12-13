@@ -193,7 +193,7 @@ class AccountingStore:
                         "output_tokens",
                         "cost",
                     ]
-                    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+                    return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
                 finally:
                     conn.close()
         except Exception as e:  # noqa: BLE001
@@ -255,7 +255,7 @@ class AccountingStore:
                         "output_tokens",
                         "cost",
                     ]
-                    rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                    rows = [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
                     return rows
                 finally:
                     conn.close()
@@ -332,7 +332,7 @@ class AccountingStore:
                         "output_tokens",
                         "cost",
                     ]
-                    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+                    return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
                 finally:
                     conn.close()
         except Exception as e:  # noqa: BLE001 - accounting must never break execution

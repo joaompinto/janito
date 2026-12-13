@@ -111,16 +111,18 @@ def _validate_plugin_module(plugin_dir: Path, module: ModuleType) -> str | None:
     missing = [sym for sym in REQUIRED_SYMBOLS if not hasattr(module, sym)]
     if missing:
         return f"plugin at {plugin_dir} is missing required symbols: " f"{', '.join(missing)}"
-    if not callable(getattr(module, "on_start")):
+    if not callable(module.on_start):
         return f"plugin at {plugin_dir}: 'on_start' must be callable"
-    if not isinstance(getattr(module, "name"), str):
+    if not isinstance(module.name, str):
         return f"plugin at {plugin_dir}: 'name' must be a string"
     return None
 
 
 def _call_on_start(plugin: Plugin) -> None:
     """Run the plugin's ``on_start``; record an error string on failure."""
-    assert plugin.module is not None
+    if plugin.module is None:
+        plugin.load_error = f"plugin at {plugin.path}: module failed to load"
+        return
     try:
         error = plugin.module.on_start()
         if error:

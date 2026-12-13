@@ -620,7 +620,7 @@ def load_system_prompt_start() -> tuple[str | None, str | None]:
             with open(path, encoding="utf-8") as f:
                 content = f.read().strip()
         except OSError as e:
-            raise ValueError(f"Cannot read config key 'system-prompt-file': " f"{file_value!r}: {e}")
+            raise ValueError(f"Cannot read config key 'system-prompt-file': " f"{file_value!r}: {e}") from e
         return (content or None), f"{LABEL_CONFIG_PREFIX}{file_value_str}"
 
     literal = get_config_value("system-prompt")
