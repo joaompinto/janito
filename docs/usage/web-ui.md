@@ -260,6 +260,12 @@ chat with the relevant details.
   requests or WebSocket handshakes. **Query-string tokens are not accepted.**
   Static JS/CSS and the login page remain public but contain no credentials.
   When no token is configured, local usage is unchanged and no login is required.
+  The startup banner notes this on a loopback bind, and prints a loud
+  `WARNING` when binding to a non-loopback host (e.g. `--web-host 0.0.0.0`,
+  the Docker default) without a token — in that state anyone who can reach
+  the port can use the agent unauthenticated. Third-party browser
+  libraries (marked, highlight.js, Alpine.js, DOMPurify) are vendored
+  locally at pinned versions, so the page needs no CDN access.
 
   Keep the default localhost bind. For remote access, use an SSH tunnel or a
   TLS reverse proxy, and configure rate limiting there for login attempts.

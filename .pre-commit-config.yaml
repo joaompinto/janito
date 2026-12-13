@@ -18,11 +18,9 @@ repos:
     - id: debug-statements
     - id: check-docstring-first
 
--   repo: https://github.com/pycqa/isort
-    rev: 5.12.0
-    hooks:
-        - id: isort
-
+# Ruff is the single lint/format-adjacent toolchain (see pyproject.toml);
+# the former black/isort hooks duplicated it with stale pins and were
+# removed in the #214 hardening pass. CI runs `ruff check janito tests`.
 -   repo: https://github.com/pre-commit/pygrep-hooks
     rev: v1.10.0  # Use the ref you want to point at
     hooks:
@@ -30,11 +28,6 @@ repos:
     - id: python-use-type-annotations
     - id: python-check-blanket-type-ignore
     - id: python-check-blanket-noqa
-
--   repo: https://github.com/psf/black/
-    rev: '23.7.0'
-    hooks:
-    - id: black
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.

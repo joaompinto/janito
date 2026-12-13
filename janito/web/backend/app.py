@@ -27,7 +27,8 @@ def _cache_bust_assets(html: str, frontend_dir: Path) -> str:
     asset URLs so browsers fetch a new copy whenever the file changes.
 
     Only same-origin paths starting with ``/js/`` or ``/css/`` are touched —
-    CDN scripts/styles and the inline theme bootstrap are left alone.
+    the inline theme bootstrap is left alone. All third-party libraries are
+    vendored locally (``frontend/js/vendor/``), so they are stamped too.
     """
 
     def _stamp(match: re.Match) -> str:
@@ -151,6 +152,38 @@ def _ensure_web_logging(args) -> None:
         root.setLevel(logging.WARNING)
 
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _startup_banner_lines(config: WebServerConfig) -> list[str]:
+    """Banner lines printed at web startup, including the auth warning.
+
+    Without ``JANITO_WEB_TOKEN`` the UI is unauthenticated: on a loopback
+    bind that only affects local processes, but on a non-loopback bind
+    (e.g. ``0.0.0.0`` in Docker) anyone who can reach the port controls
+    the agent -- so that case gets a loud warning.
+    """
+    url = f"http://{config.web_host}:{config.web_port}"
+    lines = [
+        f"Janito Web UI running at {url}",
+        f"  Model: {config.model or '?'}",
+    ]
+    if config.auth_token:
+        lines.append("  Auth: bearer token required (JANITO_WEB_TOKEN is set)")
+    elif config.web_host in _LOOPBACK_HOSTS:
+        lines.append(
+            "  Auth: none (loopback only). Set JANITO_WEB_TOKEN to require a token."
+        )
+    else:
+        lines.append(
+            f"  WARNING: binding to {config.web_host} without JANITO_WEB_TOKEN -- "
+            "the web UI is UNAUTHENTICATED and anyone who can reach this port "
+            "can run tools through the agent. Set JANITO_WEB_TOKEN to require a token."
+        )
+    lines.append("  Press Ctrl+C to stop.")
+    return lines
+
+
 def run_web(args) -> None:
     """Entry point called from ``__main__.py`` when ``--web`` is passed."""
     import uvicorn
@@ -178,11 +211,8 @@ def run_web(args) -> None:
         threading.Timer(0.8, _open).start()
 
     # Banner (mirrors CLI aesthetics, plain print — no Rich dependency here)
-    print(f"Janito Web UI running at {url}")
-    print(f"  Model: {config.model or '?'}")
-    if config.auth_token:
-        print("  Auth: bearer token required (JANITO_WEB_TOKEN is set)")
-    print("  Press Ctrl+C to stop.")
+    for line in _startup_banner_lines(config):
+        print(line)
 
     try:
         uvicorn.run(app, host=config.web_host, port=config.web_port, log_level="warning")
@@ -191,5 +221,5 @@ def run_web(args) -> None:
 
         try:
             shutdown_mcp_manager()
-        except Exception:  # noqa: BLE001 - intentional boundary, log/convert and continue
+        except Exception:  # noqa: BLE001, S110 - best-effort cleanup on server shutdown
             pass

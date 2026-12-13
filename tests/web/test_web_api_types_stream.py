@@ -58,7 +58,7 @@ class _FakeStream:
         try:
             return self._items.pop(0)
         except IndexError:
-            raise StopAsyncIteration
+            raise StopAsyncIteration from None
 
 
 class _FakeResponsesApi:

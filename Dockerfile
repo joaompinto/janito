@@ -36,12 +36,15 @@ WORKDIR /app
 ARG VERSION=0.0.0
 ENV SETUPTOOLS_SCM_PRETEND_VERSION=${VERSION}
 
-# Install dependencies first (better layer caching): project metadata
-# plus the package itself, with the [web] extra (fastapi/uvicorn).
-COPY pyproject.toml README.md ./
+# Install dependencies first (better layer caching) from the locked
+# dependency set (uv.lock) plus the package itself, with the [web] extra
+# (fastapi/uvicorn). `--frozen` makes the image build reproducible: the
+# exact versions in uv.lock are installed, never floating lower bounds.
+COPY pyproject.toml uv.lock README.md ./
 COPY janito ./janito
-RUN pip install --upgrade pip && \
-    pip install ".[web]"
+RUN pip install uv && \
+    uv sync --frozen --no-dev --extra web
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Run as non-root; config/auth/sessions live in ~/.janito (/home/appuser/.janito).
 RUN useradd --create-home --shell /bin/bash appuser && \

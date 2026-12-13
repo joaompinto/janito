@@ -1,0 +1,52 @@
+name: CI
+
+# Test/lint gate for every push to main and every pull request.
+# Before this workflow existed, `main` shipped with failing tests and
+# ruff errors because release/Docker publishing ran on tags with no
+# test gate (issue #214). The release and Docker workflows now also
+# require this job's equivalent before publishing.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    # Pinned for reproducibility, consistent with the other workflows.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+      - name: Install Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+      - name: Install dependencies (locked)
+        run: uv sync --frozen --extra web --group dev --python ${{ matrix.python-version }}
+      - name: Lint (ruff, once)
+        if: matrix.python-version == '3.12'
+        run: uv run ruff check janito tests
+      - name: Type-check schema module (mypy, once)
+        if: matrix.python-version == '3.12'
+        # Gradual typing beachhead: schema.py is checked standalone
+        # (--follow-imports=skip) until the rest of the tree is annotated.
+        run: uv run mypy --follow-imports=skip janito/tooling/schema.py
+      - name: Run tests with coverage gate (once)
+        if: matrix.python-version == '3.12'
+        run: >-
+          uv run pytest tests/ -n auto -q
+          --cov=janito --cov-report=term --cov-fail-under=70
+      - name: Run tests
+        if: matrix.python-version != '3.12'
+        run: uv run pytest tests/ -n auto -q
