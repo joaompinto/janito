@@ -94,6 +94,44 @@ pytest tests/ -q -n 0           # force serial (e.g. when debugging ordering)
   order-independent. When adding a new process-global, extend the
   conftest snapshot.
 
+## End-to-end tests (`tests/e2e/`)
+
+`tests/e2e/` runs the shipped entry point (`python -m janito`) as a real
+subprocess in a throwaway workspace/config dir, against a scripted fake
+OpenAI-compatible server (`tests/e2e_harness.py::FakeLLMServer`, loopback
+only, ephemeral port; the `fake_llm`/`e2e` fixtures are registered in
+`tests/conftest.py` — the harness must not move into a subdirectory
+`conftest.py`, which would shadow the root conftest module that tests
+import helpers from). No janito internals are imported by these tests, no
+network leaves the machine, and no real API key is needed.
+
+Covered surfaces:
+
+- **CLI (stdin single-prompt mode):** text answer, tool-call round-trips
+  that write real files, privilege gating (explicit `-r` withholds the
+  tool schema *and* refuses the call at execution; the no-flag default is
+  full privileges with a warning), provider 401 handling, missing-config
+  fail-fast, `-C` misuse, and the `--set`/`--get`/`--set-api-key`/
+  `--show-config`/`--version` commands.
+- **Web (`--web` subprocess):** `/health`, page serving, vendored assets,
+  a full WebSocket chat round-trip that executes a tool on disk, and the
+  `JANITO_WEB_TOKEN` login flow.
+- **ACP (`--acp` subprocess):** `initialize` → `session/new` →
+  `session/prompt` over stdio JSON-RPC, including a tool call and the
+  unknown-session error.
+
+Adding a scenario: script the model with
+`fake_llm.script_text(...)` / `script_tool_call(name, arguments)` /
+`script_http_error(status, message)` (one round per model request;
+when the script runs out the fake answers 500 so unexpected extra calls
+fail loudly), point janito at it with `e2e.configure_fake_provider()`,
+then drive it with `e2e.run_prompt(...)`. Assert on disk state, exit
+codes and the requests recorded in `fake_llm.requests` — not on rendered
+prose (same rules as above). Every subprocess has a timeout and is
+terminated by the fixture, so a hung turn fails one test instead of the
+suite. Not covered: the interactive TTY shell (needs a PTY;
+prompt_toolkit), which remains covered by the in-process shell tests.
+
 ### Web configuration tests
 
 Use function-scoped app/client fixtures when tests mutate configuration.

@@ -158,8 +158,9 @@ the `janito` console script). Flow:
 2. **Setup runtime** (`_setup_runtime`): apply `-c/--config-dir`, `--local`,
    logging, normalize `--provider`, and apply `-r/-w/-x` privilege flags into
    the module-level `running_privileges` (used later by tool discovery). With
-   no `-r/-w/-x` flag the default is **read-only**: READ is
-   granted, WRITE/EXEC are not; explicit flags take priority.
+   no `-r/-w/-x` flag the `privileges` config key applies if set; otherwise
+   the built-in default is **full privileges** (READ/WRITE/EXEC granted,
+   with a deferred warning). Explicit flags take priority.
 3. **Batch config ops** (`--set/--unset/--get/--set-secret/--delete-secret`)
    via `_handle_batch_config`.
 4. **Load plugins** via `janito/plugin_manager.py`: plugins autoloaded from
@@ -509,9 +510,13 @@ form and a `Privileges` instance. `_setup_privileges` in
    session default when no flag is given; validated/canonicalized at set
    time in `set_config_from_cli`, read at startup by
    `load_privileges_from_config` in `janito/config_loaders.py` (an invalid
-   hand-written value is logged and ignored, falling back to read-only);
-3. the built-in default **read-only**: READ granted, WRITE/EXEC
-   not.
+   hand-written value is logged and ignored, falling through to the
+   built-in default below);
+3. the built-in default **full privileges**: READ/WRITE/EXEC all granted.
+   This case sets `full_privileges_warning_pending`, and the banner prints
+   `Warning: running with full privileges (rwx). Use -r/-w/-x to restrict.`
+   for both interactive and single-prompt runs; explicit flags or a config
+   key (even `rwx`) never warn.
 
 `running_privileges` is `None` only when no restrictions were configured
 (outside the CLI, e.g. direct registry/web use), in which case everything is
@@ -525,7 +530,8 @@ normal prompt may offer, and the session privilege switches (`/read`
 the session started with. The
 interactive CLI prints a startup hint (`Started read-only, use /rwx
 ...with full privileges..`) after the version banner
-when running with read-only privileges (the default or an explicit `-r`);
+when running with read-only privileges (an explicit `-r` or a
+`privileges=r` config);
 sessions that grant WRITE or EXEC skip the hint, and single-prompt runs
 (`janito "prompt"` or piped stdin) skip it too, since `/rwx` is an
 interactive-shell command.

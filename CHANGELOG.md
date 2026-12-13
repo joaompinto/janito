@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Changes since `v4.56.0` (2026-12-09).
 
+### Added
+
+- End-to-end test harness (`tests/e2e/`): runs the real `janito` binary as
+  a subprocess (CLI stdin-prompt mode, `--web` server with WebSocket chat
+  and token auth, and the `--acp` stdio agent) against a scripted fake
+  OpenAI-compatible LLM server. Covers tool execution on disk, privilege
+  gating, provider errors, config commands, and session persistence —
+  loopback only, no real API keys or network.
+
 ### Fixed
 
 - Tool JSON schemas: PEP 604 optional hints (`float | None`, `int | None`,
@@ -21,6 +30,9 @@ Changes since `v4.56.0` (2026-12-09).
 - Web UI: markdown rendering is now fail-closed — if the DOMPurify
   sanitizer is unavailable, model output is escaped instead of emitted as
   raw HTML.
+- `ARCHITECTURE.md` documented the wrong privilege default (read-only);
+  corrected to match `_setup_privileges`: explicit `-r/-w/-x` flags, else
+  the `privileges` config key, else full privileges with a warning.
 
 ### Changed
 
