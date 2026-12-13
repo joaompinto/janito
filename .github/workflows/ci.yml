@@ -25,7 +25,14 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
+      # fetch-depth: 0 (full history + tags): janito._version resolves the
+      # runtime version from `git describe --tags`, and setuptools_scm
+      # stamps the editable install the same way. A shallow checkout has
+      # no tags and resolves to a degenerate 0.0.post... version, which
+      # fails tests/core/test_version.py::test_resolved_version_shape.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Install uv
         uses: astral-sh/setup-uv@v10.2.0
         with:
