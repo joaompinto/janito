@@ -37,7 +37,7 @@ _BRAVE_BASE_URL = "https://api.search.brave.com/res"
 _SEARCH_PATH = "/v1/web/search"
 
 # Secret key under which the Brave subscription token is stored.
-_BRAVE_SECRET_KEY = "brave_api_key"  # pragma: allowlist secret
+_BRAVE_SECRET_KEY = "brave_api_key"  # pragma: allowlist secret  # noqa: S105 - key name, not a value
 
 # Valid values for the ``safesearch`` parameter.
 _VALID_SAFESEARCH = ("off", "moderate", "strict")
@@ -198,7 +198,7 @@ class WebSearch(BaseTool):
                 err_body = e.read().decode("utf-8", errors="replace")
                 err_data = json.loads(err_body)
                 detail = (err_data.get("error") or {}).get("detail", "")
-            except Exception:  # noqa: BLE001 - intentional boundary, log/convert and continue
+            except Exception:  # noqa: BLE001, S110 - error-detail parsing is best-effort; the HTTP error itself is reported
                 pass
             msg = f"HTTP Error {e.code}: {e.reason}"
             if detail:

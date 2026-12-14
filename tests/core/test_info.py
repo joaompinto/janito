@@ -1,5 +1,3 @@
-import sys
-import pytest
 """
 Tests for the --info handler output, in particular the ``Stateless Mode``
 line that reflects the resolved ``stateless_mode`` flag.
@@ -16,8 +14,11 @@ particular that the "(with skills)" suffix is only shown when a ``skills``
 section is actually present in the default prompt.
 """
 
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 import janito.tooling.tools_registry as tools_registry_mod
 from janito.cli.handlers.info import (
@@ -113,6 +114,16 @@ def _run(capsys, provider="openai", api_type=None):
         patch(
             "janito.cli.handlers.info.get_auth_file_path",
             return_value=auth_path,
+        ),
+        # Isolate from the host machine: an active ChatGPT OAuth session
+        # forces stateless mode, and a user config may override it.
+        patch(
+            "janito.runtime_config.oauth_session_active",
+            return_value=False,
+        ),
+        patch(
+            "janito.config_loaders.load_stateless_mode_from_config",
+            return_value=None,
         ),
     ):
         args = SimpleNamespace(provider=provider, model=None, api_type=api_type)

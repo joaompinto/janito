@@ -40,11 +40,12 @@ window.JanitoMarkdown = (function () {
                 html = template.innerHTML;
             }
 
-            // Sanitize to prevent XSS from model-generated HTML
-            if (typeof DOMPurify !== 'undefined') {
-                html = DOMPurify.sanitize(html);
+            // Sanitize to prevent XSS from model-generated HTML.
+            // Fail closed: without a sanitizer, never emit raw parsed HTML.
+            if (typeof DOMPurify === 'undefined') {
+                return '<pre style="white-space:pre-wrap">' + escapeHtml(text) + '</pre>';
             }
-            return html;
+            return DOMPurify.sanitize(html);
         } catch (e) {
             console.error('Markdown render error:', e);
             return '<pre style="white-space:pre-wrap">' + escapeHtml(text) + '</pre>';

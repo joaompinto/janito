@@ -22,8 +22,9 @@ def stateless_mode(provider: str, model: str | None, *, force: bool = False) -> 
     """Whether the Responses API keeps the conversation on the server.
 
     Resolved for the effective ``model``: a per-provider/model config
-    override wins over the built-in default (``True`` for server-side
-    providers such as OpenAI; ``False`` for stateless endpoints such as
+    override wins over the built-in default (``False`` for server-side
+    providers such as OpenAI, whose models declare
+    ``stateless_mode: False``; ``True`` for stateless endpoints such as
     DeepSeek's ``/responses``).  ``force`` (issue #154) overrides to
     stateless regardless of configuration: ChatGPT OAuth sessions require
     ``store:false``, so the resolved session is effectively stateless

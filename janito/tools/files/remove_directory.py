@@ -22,7 +22,7 @@ from ...tooling.decorator import tool
 def _count_items(abs_directory: str) -> int:
     """Count the entries under ``abs_directory`` (excluding the root itself)."""
     count = 0
-    for root, dirs, files in os.walk(abs_directory):
+    for _root, dirs, files in os.walk(abs_directory):
         count += len(dirs) + len(files)
     return count
 

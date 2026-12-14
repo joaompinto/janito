@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import pytest
+import requests
 
 import janito.config_dir as config_dir_mod
 from janito.mcp_client import HttpTransport, StdioTransport, create_transport
@@ -413,6 +414,6 @@ def test_http_transport_marks_disconnected_on_failure():
         thread.join(timeout=2)
 
     # Server is gone: the request fails and the transport must know it
-    with pytest.raises(Exception):
+    with pytest.raises(requests.ConnectionError):
         transport.send_request("tools/list")
     assert not transport.is_connected

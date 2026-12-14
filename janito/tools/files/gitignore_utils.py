@@ -10,7 +10,7 @@ Used by search tools (SearchText, SearchRegex, etc.) to optionally respect
 import os
 
 from pathspec import PathSpec
-from pathspec.patterns import GitWildMatchPattern
+from pathspec.patterns.gitignore.spec import GitIgnoreSpecPattern
 
 
 def load_ignore_spec(directory: str, filename: str, extra_patterns=None):
@@ -39,7 +39,7 @@ def load_ignore_spec(directory: str, filename: str, extra_patterns=None):
     if extra_patterns:
         patterns.extend(extra_patterns)
 
-    return PathSpec.from_lines(GitWildMatchPattern, patterns)
+    return PathSpec.from_lines(GitIgnoreSpecPattern, patterns)
 
 
 def load_gitignore_spec(directory: str):
@@ -77,14 +77,14 @@ def load_janitoignore_spec(directory: str):
     ignore_path = os.path.join(directory, ".janitoignore")
 
     if not os.path.exists(ignore_path):
-        return PathSpec.from_lines(GitWildMatchPattern, list(DEFAULT_JANITOIGNORE_PATTERNS))
+        return PathSpec.from_lines(GitIgnoreSpecPattern, list(DEFAULT_JANITOIGNORE_PATTERNS))
 
     with open(ignore_path) as f:
         patterns = f.readlines()
 
     patterns.extend(DEFAULT_JANITOIGNORE_PATTERNS)
 
-    return PathSpec.from_lines(GitWildMatchPattern, patterns)
+    return PathSpec.from_lines(GitIgnoreSpecPattern, patterns)
 
 
 def is_ignored_by_gitignore(rel_path: str, gitignore_spec, is_dir: bool = False) -> bool:

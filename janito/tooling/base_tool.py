@@ -48,7 +48,7 @@ class BaseTool(ABC):
     # default) means the tool contributes nothing.
     system_prompt_hint: str = ""
 
-    def __init__(self):
+    def __init__(self):  # noqa: B027 - intentional no-op so subclasses may call super().__init__() unconditionally
         """Initialize the base tool."""
 
     @classmethod

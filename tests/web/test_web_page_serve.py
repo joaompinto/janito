@@ -7,7 +7,8 @@ composed server-side with Jinja2.  These tests pin down the serving contract:
    composed page (all major UI sections present);
 2. the bearer token is never injected into page HTML;
 3. local ``/js/`` + ``/css/`` assets are cache-busted with an mtime query
-   string while CDN scripts/styles are left untouched.
+   string, and every script/stylesheet is served locally (third-party
+   libraries are vendored with pinned versions, never loaded from a CDN).
 """
 
 import re
@@ -91,18 +92,35 @@ def test_index_never_injects_auth_token(tmp_path, monkeypatch):
 
 @requires_fastapi
 def test_index_cache_busts_local_assets_only(client):
-    """/js/ and /css/ get an mtime query string; CDN assets are untouched."""
+    """All /js/ and /css/ assets get an mtime query string; none come from a CDN."""
     html = client.get("/").text
     local = LOCAL_ASSET.findall(html)
     assert local, "no local /js/ or /css/ assets found"
     assert all("?v=" in url for url in local)
-    # CDN-hosted scripts/styles are left alone (no query string).
-    cdn_markers = [
-        "https://cdn.jsdelivr.net/npm/marked/marked.min.js",
-        "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release/build/highlight.min.js",
-        "https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js",
-        "https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js",
-        "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release/build/styles/tokyo-night-dark.min.css",
-    ]
-    for url in cdn_markers:
-        assert url in html and url + "?v=" not in html
+    # Third-party libraries are vendored locally with pinned versions:
+    # no external script or stylesheet URL may appear in the page.
+    external = re.findall(r'(?:src|href)="(https?://[^"]+)"', html)
+    assert external == []
+    for vendored in (
+        "/js/vendor/marked.min.js",
+        "/js/vendor/highlight.min.js",
+        "/js/vendor/purify.min.js",
+        "/js/vendor/alpine.min.js",
+        "/css/highlight-tokyo-night-dark.css",
+    ):
+        assert any(url.startswith(vendored) for url in local), vendored
+
+
+@requires_fastapi
+def test_vendored_assets_are_served(client):
+    """Each vendored library file is reachable over HTTP (200, non-empty)."""
+    for path in (
+        "/js/vendor/marked.min.js",
+        "/js/vendor/highlight.min.js",
+        "/js/vendor/purify.min.js",
+        "/js/vendor/alpine.min.js",
+        "/css/highlight-tokyo-night-dark.css",
+    ):
+        resp = client.get(path)
+        assert resp.status_code == 200, path
+        assert resp.content, path

@@ -1,3 +1,5 @@
+import pytest
+
 from janito.shell.interactive import InteractiveShell
 
 
@@ -32,11 +34,8 @@ def test_push_pop_nested_isolation():
 
 def test_pop_empty_raises():
     sh = _shell()
-    try:
+    with pytest.raises(IndexError):
         sh.conversation_stack.pop(sh)
-        assert False
-    except IndexError:
-        pass
 
 
 def test_full_stack_clear():

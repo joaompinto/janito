@@ -42,7 +42,7 @@ def _object_items(obj: Any):
                     except TypeError:
                         pass
                 return method().items()
-            except Exception:  # noqa: BLE001 - intentional boundary, log/convert and continue
+            except Exception:  # noqa: BLE001, S112 - intentional boundary, log/convert and continue
                 continue
     if hasattr(obj, "__dict__"):
         return vars(obj).items()
