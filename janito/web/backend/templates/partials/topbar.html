@@ -1,7 +1,12 @@
         <!-- Top bar -->
         <div class="topbar">
             <div class="topbar-left">
-                <button class="btn btn-icon" @click="toggleSidebar()" title="Toggle sidebar">☰</button>
+                <button id="sidebar-toggle" class="btn btn-icon" @click="toggleSidebar()" title="Toggle sidebar"
+                        aria-label="Toggle sidebar" aria-controls="session-sidebar" :aria-expanded="sidebarOpen">
+                    <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M1 3h14M1 8h14M1 13h14"/>
+                    </svg>
+                </button>
                 <span class="topbar-title">Janito Web</span>
             </div>
             <div class="topbar-actions">
@@ -28,8 +33,8 @@
                     <span class="ps-spinner" x-show="busy" aria-hidden="true"></span>
                 </div>
 
-                <button class="btn" @click="toggleMcp()" title="MCP services">🔌 MCP</button>
-                <button class="btn" @click="toggleSettings()" title="Settings">⚙ Settings</button>
+                <button class="btn" @click="toggleMcp()" title="MCP services"><span aria-hidden="true">🔌</span>MCP</button>
+                <button class="btn" @click="toggleSettings()" title="Settings"><span aria-hidden="true">⚙</span>Settings</button>
                 <button class="theme-toggle" @click="toggleTheme()"
                         :title="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
                         :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">

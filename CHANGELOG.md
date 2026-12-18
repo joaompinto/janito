@@ -21,6 +21,8 @@ Changes since `v4.57.0` (2026-12-14).
 
 ### Fixed
 
+- On narrow screens, the conversation sidebar opens over the chat so it no
+  longer pushes Send, Steer or Queue off screen.
 - Web chat composer: show only Send when idle, and Steer plus Queue while the
   agent is working. Display shortcuts directly on the buttons, without a separate help block.
 - Web chat cancellation and errors clear pending messages and roll back the

@@ -68,7 +68,7 @@
 
 
     <!-- ============ Main content ============ -->
-    <div class="main-content"
+    <div class="main-content" :inert="mobileSidebarOpen"
          x-data="chatComponent()" x-ref="chat">
 
         {% include "partials/topbar.html" %}

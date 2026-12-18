@@ -4,6 +4,7 @@
 .app-layout {
     display: flex;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
 }
 
@@ -16,6 +17,28 @@
     flex-direction: column;
     flex-shrink: 0;
 }
+
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    z-index: 90;
+}
+
+.sidebar-mobile {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 91;
+    max-width: calc(100vw - 48px);
+}
+
+.sidebar-mobile .sidebar-title { margin-right: auto; }
+.sidebar-mobile .btn, .sidebar-mobile .session-item {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+}
+.sidebar-mobile .sidebar-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 
 .sidebar-header {
     padding: 16px;
@@ -54,6 +77,13 @@
 .session-item.active { background: var(--bg-tertiary); color: var(--text-primary); }
 
 .session-item .title {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -61,6 +91,8 @@
 }
 
 .session-item .delete {
+    display: grid;
+    place-items: center;
     opacity: 0;
     color: var(--text-muted);
     background: none;
@@ -69,8 +101,19 @@
     padding: 2px 4px;
     border-radius: 4px;
 }
-.session-item:hover .delete { opacity: 1; }
+.session-item:hover .delete, .session-item .delete:focus-visible { opacity: 1; }
 .session-item .delete:hover { color: var(--red); background: var(--bg-hover); }
+
+/* Touch users need to see the delete target before tapping a row. */
+.sidebar-mobile .session-item { padding: 0 0 0 12px; }
+.sidebar-mobile .session-item .title { min-height: 44px; }
+.sidebar-mobile .session-item .delete {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    opacity: 1;
+    color: var(--text-secondary);
+}
 
 /* Session status indicators (spinner = processing, dot = finished) */
 .session-indicator {
@@ -125,7 +168,7 @@
 .topbar-left { display: flex; align-items: center; gap: 12px; }
 .topbar-title { font-weight: 600; font-size: 15px; }
 
-.topbar-actions { display: flex; gap: 8px; align-items: center; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; min-width: 0; }
 
 /* Theme switcher (sun/moon slide toggle) */
 .theme-toggle {
@@ -183,6 +226,7 @@ html[data-theme="dark"] .theme-icon.moon  { color: var(--accent); opacity: 1; }
    (.form-group select), so the two combos share the same look. */
 .provider-switcher {
     display: inline-flex;
+    min-width: 0;
     align-items: center;
     gap: 6px;
     margin-right: 4px;
@@ -192,6 +236,7 @@ html[data-theme="dark"] .theme-icon.moon  { color: var(--accent); opacity: 1; }
 .ps-bolt.swapping { opacity: 0.4; }
 
 .provider-combo {
+    min-width: 0;
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -213,4 +258,20 @@ html[data-theme="dark"] .theme-icon.moon  { color: var(--accent); opacity: 1; }
     border-top-color: var(--accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;  /* keyframes defined in tools.css */
+}
+
+/* Leave room for the sidebar toggle even with a long provider name. */
+@media (max-width: 767px) {
+    .topbar { padding: 8px; gap: 6px; }
+    #sidebar-toggle { width: 44px; height: 44px; justify-content: center; }
+    .topbar-actions { gap: 6px; }
+    .provider-switcher { margin-right: 0; }
+}
+
+@media (max-width: 540px) {
+    .topbar-title, .ps-bolt, .topbar-actions .btn span { display: none; }
+    .topbar-actions { flex: 1; }
+    .provider-switcher { flex: 1; }
+    .provider-combo { width: 100%; max-width: none; }
+    .topbar-actions .btn, .provider-combo { padding-inline: 6px; min-height: 44px; }
 }

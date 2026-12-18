@@ -1,9 +1,22 @@
     <!-- ============ Sidebar (sessions) ============ -->
-    <aside class="sidebar" x-show="sidebarOpen"
+    <div class="sidebar-backdrop" x-show="mobileSidebarOpen" @click="closeMobileSidebar()"></div>
+    <aside class="sidebar" id="session-sidebar" x-show="sidebarOpen"
+           :class="{ 'sidebar-mobile': mobile }" aria-label="Conversations"
+           @keydown.escape.window="closeMobileSidebar()"
            x-data="sessionsComponent()" x-ref="sessions">
         <div class="sidebar-header">
             <span class="sidebar-title">⚡ Janito</span>
-            <button class="btn btn-icon" @click="create()" title="New conversation">＋</button>
+            <button class="btn btn-icon" @click="create()" title="New conversation" aria-label="New conversation">
+                <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M8 2v12M2 8h12"/>
+                </svg>
+            </button>
+            <button id="sidebar-close" class="btn btn-icon" x-show="mobile"
+                    @click="closeMobileSidebar()" aria-label="Close sidebar">
+                <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="m3 3 10 10M13 3 3 13"/>
+                </svg>
+            </button>
         </div>
 
         <div class="session-list">
@@ -18,8 +31,15 @@
                           x-show="indicatorState(s.session_id) === 'spinner'"></span>
                     <span class="session-indicator is-dot"
                           x-show="indicatorState(s.session_id) === 'dot'"></span>
-                    <span class="title" x-text="s.title || 'New conversation'"></span>
-                    <button class="delete" @click="remove(s.session_id, $event)" title="Delete">✕</button>
+                    <button class="title" x-text="s.title || 'New conversation'"
+                            :aria-current="s.session_id === activeId ? 'true' : null"></button>
+                    <button class="delete" @click="remove(s.session_id, $event)" title="Delete"
+                            :aria-label="'Delete ' + (s.title || 'New conversation')">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                             stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 4h14M6 4V2h4v2M3 4l1 10h8l1-10M6.5 6v6M9.5 6v6"/>
+                        </svg>
+                    </button>
                 </div>
             </template>
             <template x-if="!loading && sessions.length === 0">
