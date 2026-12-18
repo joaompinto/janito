@@ -23,8 +23,14 @@
 // paint. Keep the topbar switcher in sync with the displayed theme.
 
 function appComponent() {
+    const narrowScreen = window.matchMedia('(max-width: 767px)');
     return {
-        sidebarOpen: true,
+        mobile: narrowScreen.matches,
+        desktopSidebarOpen: true,
+        mobileSidebarOpen: false,
+        get sidebarOpen() {
+            return this.mobile ? this.mobileSidebarOpen : this.desktopSidebarOpen;
+        },
         settingsOpen: false,
         mcpOpen: false,
         theme: 'light',          // 'light' | 'dark' — synced to <html data-theme>
@@ -35,6 +41,12 @@ function appComponent() {
             const syncTheme = () => this.setTheme(resolveTheme());
             syncTheme();
             darkThemePreference.addEventListener('change', syncTheme);
+
+            narrowScreen.addEventListener('change', ({ matches }) => {
+                this.mobile = matches;
+                this.closeMobileSidebar();
+            });
+            window.addEventListener('janito-open-session', () => this.closeMobileSidebar());
 
             // Transient notifications broadcast by nested components
             // (e.g. the provider switcher).  The toast element lives at the
@@ -82,7 +94,18 @@ function appComponent() {
         },
 
         toggleSidebar() {
-            this.sidebarOpen = !this.sidebarOpen;
+            if (!this.mobile) {
+                this.desktopSidebarOpen = !this.desktopSidebarOpen;
+                return;
+            }
+            this.mobileSidebarOpen = true;
+            this.$nextTick(() => document.getElementById('sidebar-close').focus());
+        },
+
+        closeMobileSidebar() {
+            if (!this.mobileSidebarOpen) return;
+            this.mobileSidebarOpen = false;
+            this.$nextTick(() => document.getElementById('sidebar-toggle').focus());
         },
     };
 }

@@ -119,6 +119,9 @@ class HelpCmdHandler(CmdHandler):
         shortcuts.add_column("Description", overflow="fold")
         shortcuts.add_row("[F2]", "Clear conversation")
         shortcuts.add_row("[F12]", "Do It (continue existing plan)")
+        shortcuts.add_row("Enter", "Send when idle; steer the current turn while working")
+        shortcuts.add_row("Ctrl+Enter", "Queue a follow-up while working (Alt+Enter / Ctrl+J fallback)")
+        shortcuts.add_row("Ctrl+C", "Stop the active turn and roll back its conversation rows")
         console.print(shortcuts)
 
         mcp = Table(
