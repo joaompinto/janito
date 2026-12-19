@@ -49,8 +49,8 @@ janito --provider custom --set-api-key="$CLOUDFLARE_API_TOKEN"
 unset CLOUDFLARE_API_TOKEN
 ```
 
-Janito stores the token in `~/.janito/auth.json` and the provider settings
-in `~/.janito/config.json` (or your `-c` directory). It does not automatically
+Janito stores the token in `~/.config/janito/auth.json` and the provider settings
+in `~/.config/janito/config.json` (or your `-c` directory). It does not automatically
 read Cloudflare or OpenAI environment variables for authentication. As with
 other `--set-api-key` commands, the expanded key is briefly a process argument;
 run credential setup only on a trusted machine.

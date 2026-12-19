@@ -2,7 +2,7 @@
 CLI setup helpers.
 
 Runtime configuration (API key, endpoint, model) is resolved on demand from the
-auth store (~/.janito/auth.json) and the config file (~/.janito/config.json) --
+auth store (~/.config/janito/auth.json) and the config file (~/.config/janito/config.json) --
 see :func:`janito.runtime_config.resolve_runtime_config`. No ``OPENAI_*``
 environment variables are read or written.
 

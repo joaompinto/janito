@@ -20,14 +20,14 @@ If no prompt is given, janito starts an interactive chat shell.
 
 | Option | Description |
 |--------|-------------|
-| `-c`, `--config-dir <dir>` | Directory for all janito config (config, auth, secrets, MCP, skills). Defaults to `~/.janito` |
-| `-l`, `--local` | Use the project-local config directory `./.janito` (the current working directory) for `--set`, `--set-api-key`, `--set-secret`, etc. Reads always resolve local values first and fall back to the global `~/.janito`; list operations show both |
+| `-c`, `--config-dir <dir>` | Directory for all janito config (config, auth, secrets, MCP, skills). Defaults to `~/.config/janito` |
+| `-l`, `--local` | Use the project-local config directory `./.janito` (the current working directory) for `--set`, `--set-api-key`, `--set-secret`, etc. Reads always resolve local values first and fall back to the global `~/.config/janito`; list operations show both |
 | `--config` | Open the interactive configuration wizard |
 | `--show-config` | Display the configured provider and model |
 | `--info` | Print resolved configuration (provider, model, API key) and exit |
-| `--set <key=value>` | Set one or more config values in `~/.janito/config.json` |
-| `--unset <key>` | Remove one or more config keys from `~/.janito/config.json` |
-| `--get <key>` | Get one or more config values from `~/.janito/config.json` |
+| `--set <key=value>` | Set one or more config values in `~/.config/janito/config.json` |
+| `--unset <key>` | Remove one or more config keys from `~/.config/janito/config.json` |
+| `--get <key>` | Get one or more config values from `~/.config/janito/config.json` |
 | `--set-api-key <key>` | Set the API key for a provider. Uses `--provider`, or falls back to the configured default provider (`--set provider=<name>`) when `--provider` is omitted; errors if neither is available. If a key is already stored, janito warns and prompts for confirmation before overwriting; use `-f`/`--force` to overwrite without prompting. |
 | `-f`, `--force` | Overwrite an existing API key without prompting (used with `--set-api-key`) |
 | `-p`, `--provider <name>` | Provider name (e.g., `openai`, `custom`). Always validated against the supported providers; unknown names are rejected. |
@@ -59,7 +59,7 @@ See [Provider Variants](../configuration/variants.md) for the full guide.
 
 | Option | Description |
 |--------|-------------|
-| `--set-secret <key=value>` | Set one or more secrets in `~/.janito/secrets.json` |
+| `--set-secret <key=value>` | Set one or more secrets in `~/.config/janito/secrets.json` |
 | `--get-secret <key>` | Get one or more secret values |
 | `--delete-secret <key>` | Delete one or more secrets |
 | `--list-secrets` | List all configured secret keys (with `-l`/`--local`, shows both the local and the global secrets files) |
@@ -152,10 +152,10 @@ session to the full toolset.
 | Option | Description |
 |--------|-------------|
 | `--plugin <dir>` | Load a plugin package from `dir` (repeatable; its parent is temporarily added to `sys.path` so relative imports work). Plugin tools, commands and system-prompt sections are registered before the session starts |
-| `--install-plugin <url>` | Install a plugin from a GitHub repository URL. Downloads the `master` zip and extracts it to `~/.janito/plugins/<repo-name>` |
+| `--install-plugin <url>` | Install a plugin from a GitHub repository URL. Downloads the `master` zip and extracts it to `~/.config/janito/plugins/<repo-name>` |
 | `--uninstall-plugin <name>` | Uninstall an installed plugin by its plugin name (the `name` the plugin exports, as shown by `--list-plugins`; e.g. `codesearch` for the `janito-codesearch-plugin`). Removes the plugin's directory from the plugins dir; broken plugins that cannot be imported are matched by their directory name |
-| `--no-plugins` | Do not autoload plugins from `~/.janito/plugins` (plugins explicitly loaded with `--plugin DIR` are still loaded) |
-| `--list-plugins` | List loaded plugins (from `--plugin` and autoloaded from `~/.janito/plugins`) and their `on_start` errors, then exit |
+| `--no-plugins` | Do not autoload plugins from `~/.config/janito/plugins` (plugins explicitly loaded with `--plugin DIR` are still loaded) |
+| `--list-plugins` | List loaded plugins (from `--plugin` and autoloaded from `~/.config/janito/plugins`) and their `on_start` errors, then exit |
 
 ## Web UI (Alpha)
 
@@ -197,8 +197,8 @@ janito --set-api-key sk-your-key   # uses the configured default provider
 ### Project-local configuration
 
 `./.janito` (the current working directory) is always resolved first,
-falling back to the global `~/.janito` directory. With `-l`/`--local`,
-configuration is *stored* in `./.janito` instead of `~/.janito`, and
+falling back to the global `~/.config/janito` directory. With `-l`/`--local`,
+configuration is *stored* in `./.janito` instead of `~/.config/janito`, and
 `--list-keys` / `--list-secrets` show both:
 
 ```bash
@@ -260,7 +260,7 @@ janito --log=info,debug "prompt"
 
 ## Configuration Keys
 
-Values stored in `~/.janito/config.json` via `--set`. Keys are scoped:
+Values stored in `~/.config/janito/config.json` via `--set`. Keys are scoped:
 
 - **flat** keys live at the top level of `config.json`;
 - **provider-scoped** keys are stored as `providers.<provider>.<key>` — the

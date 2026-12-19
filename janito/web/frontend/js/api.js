@@ -46,7 +46,7 @@ const Api = {
         return this.post('/api/config/default-provider', { provider: name });
     },
     // Session-only switch used by the topbar combo: in-memory on the server,
-    // never written to ~/.janito/config.json (unlike setDefaultProvider).
+    // never written to ~/.config/janito/config.json (unlike setDefaultProvider).
     setSessionProvider(name, sessionId = null) {
         return this.post('/api/config/session-provider', {
             provider: name,
@@ -54,7 +54,7 @@ const Api = {
         });
     },
     // Runtime-only thinking toggle (status bar): in-memory on the server,
-    // never written to ~/.janito/config.json (unlike patchConfig).
+    // never written to ~/.config/janito/config.json (unlike patchConfig).
     setThinking(thinking) {
         return this.post('/api/config/thinking', { thinking });
     },

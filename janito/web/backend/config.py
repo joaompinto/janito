@@ -9,7 +9,7 @@ def _resolve_model_from_config(provider: str | None) -> str | None:
 
     Mirrors the runtime resolution used by the CLI: the model is ``--model``
     or, failing that, the provider's configured model (``<provider>.model``) in
-    ``~/.janito/config.json``. No ``OPENAI_*`` environment variables are used.
+    ``~/.config/janito/config.json``. No ``OPENAI_*`` environment variables are used.
     """
     try:
         from janito.config_loaders import load_model_from_config
@@ -43,7 +43,7 @@ class WebServerConfig:
 
     # Session-only provider override set from the chat-page topbar combo.
     # Unlike ``provider`` (which mirrors the persisted default), this is
-    # never written to ``~/.janito/config.json``: it only affects this
+    # never written to ``~/.config/janito/config.json``: it only affects this
     # running server and is lost on restart.  ``None`` means "no override"
     # (fall back to the persisted/default provider).
     session_provider: str | None = None
@@ -61,7 +61,7 @@ class WebServerConfig:
 
     # Runtime thinking override set from the status-bar toggle (POST
     # /api/config/thinking). In-memory only — never written to
-    # ~/.janito/config.json and lost on restart (like session_provider).
+    # ~/.config/janito/config.json and lost on restart (like session_provider).
     # ``None`` = no override (follow the CLI flag, else the provider default).
     thinking_override: bool | None = None
 
@@ -148,7 +148,7 @@ class WebServerConfig:
     no_system_prompt: bool = False  # -Z
     no_tools: bool = False  # implied by -Z
     no_tasks: bool = False  # --no-tasks (tasks toolset disabled)
-    no_plugins: bool = False  # --no-plugins (do not autoload ~/.janito/plugins)
+    no_plugins: bool = False  # --no-plugins (do not autoload ~/.config/janito/plugins)
 
     # --- Security ---
     auth_token: str | None = None  # from JANITO_WEB_TOKEN env

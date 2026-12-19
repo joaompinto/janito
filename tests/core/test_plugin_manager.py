@@ -232,8 +232,10 @@ def test_load_plugin_prints_failed_message(tmp_path, capsys):
 
 def test_main_prints_version_banner_before_loading_plugins(toy_plugin, monkeypatch, capsys):
     """main() shows the version banner before any plugin loading message."""
+    import janito.__main__ as main_mod
     from janito.__main__ import main
 
+    monkeypatch.setattr(main_mod, "migrate_legacy_config_dir", lambda: False)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -359,7 +361,7 @@ def test_load_plugins_empty():
 
 
 def test_load_installed_plugins_autoloads_from_plugins_dir(tmp_path, monkeypatch):
-    """Plugins in ~/.janito/plugins are autoloaded."""
+    """Plugins in ~/.config/janito/plugins are autoloaded."""
     plugins_dir = tmp_path / "plugins"
     plugin_dir = plugins_dir / "toyplugin"
     plugin_dir.mkdir(parents=True)

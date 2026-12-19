@@ -19,16 +19,16 @@ def create_parser() -> argparse.ArgumentParser:
         epilog="""
 Configuration:
   Configuration is resolved from local files (no OPENAI_* environment variables):
-    - API key:  ~/.janito/auth.json for the active provider (--set-api-key)
+    - API key:  ~/.config/janito/auth.json for the active provider (--set-api-key)
     - Endpoint: the provider's built-in default, or an override in
-                ~/.janito/config.json (--set endpoint=...)
+                ~/.config/janito/config.json (--set endpoint=...)
     - Model:    --model, or the provider's configured model (--set model=...)
 
-  API keys are stored securely in ~/.janito/auth.json using --set-api-key
+  API keys are stored securely in ~/.config/janito/auth.json using --set-api-key
 
   With -l/--local, config/auth/secrets are stored in ./.janito (the current
-  working directory) instead of ~/.janito; reads always resolve local values
-  first, falling back to the global ~/.janito, and list operations show both.
+  working directory) instead of ~/.config/janito; reads always resolve local values
+  first, falling back to the global ~/.config/janito, and list operations show both.
 
 Options:
   --delete-api-key   Delete the selected provider's stored API key
@@ -97,7 +97,7 @@ Examples:
   janito -S "You are a cow"                                   # Override system prompt (tools stay enabled)
   janito --no-tools "Your prompt"                             # No tools loaded (all tool surfaces disabled)
   janito --no-tasks "Your prompt"                             # No tasks tools (other tools stay enabled)
-  janito --no-plugins "Your prompt"                           # Do not autoload plugins from ~/.janito/plugins
+  janito --no-plugins "Your prompt"                           # Do not autoload plugins from ~/.config/janito/plugins
   janito --install-skill https://github.com/user/repo/tree/main/skills/git-commit  # Install a skill
   janito --list-skills                                        # List installed skills
   janito --uninstall-skill git-commit                         # Uninstall a skill
@@ -131,7 +131,7 @@ Note: --set and --set-api-key must be used in separate commands.
         "-c",
         "--config-dir",
         metavar="DIR",
-        help="Directory for all janito config (config, auth, secrets, MCP, skills). " "Defaults to ~/.janito",
+        help="Directory for all janito config (config, auth, secrets, MCP, skills). " "Defaults to ~/.config/janito",
     )
 
     parser.add_argument(
@@ -140,8 +140,8 @@ Note: --set and --set-api-key must be used in separate commands.
         action="store_true",
         help="Use the project-local config directory ./.janito (in the current "
         "working directory) for --set, --set-api-key, --set-secret, etc. "
-        "instead of ~/.janito. Reads always resolve local values first and fall back "
-        "to the global ~/.janito; list operations show both.",
+        "instead of ~/.config/janito. Reads always resolve local values first and fall back "
+        "to the global ~/.config/janito; list operations show both.",
     )
 
     parser.add_argument(
@@ -194,7 +194,7 @@ Note: --set and --set-api-key must be used in separate commands.
     parser.add_argument(
         "--no-plugins",
         action="store_true",
-        help="Do not autoload plugins from ~/.janito/plugins (plugins "
+        help="Do not autoload plugins from ~/.config/janito/plugins (plugins "
         "explicitly loaded with --plugin DIR are still loaded)",
     )
 
@@ -333,7 +333,7 @@ Note: --set and --set-api-key must be used in separate commands.
         nargs="*",
         action="append",
         metavar="KEY=VALUE",
-        help="Set one or more config key-value pairs in ~/.janito/config.json\n"
+        help="Set one or more config key-value pairs in ~/.config/janito/config.json\n"
         "  The 'model' key is stored per-provider (e.g. openai.model); the\n"
         "  provider is taken from --provider or the configured 'provider'.\n"
         "  Examples:\n"
@@ -347,7 +347,7 @@ Note: --set and --set-api-key must be used in separate commands.
         nargs="*",
         action="append",
         metavar="KEY",
-        help="Remove one or more config keys from ~/.janito/config.json\n"
+        help="Remove one or more config keys from ~/.config/janito/config.json\n"
         "  Examples:\n"
         "    janito --unset model provider\n"
         "    janito --unset model --unset provider",
@@ -358,7 +358,7 @@ Note: --set and --set-api-key must be used in separate commands.
         nargs="*",
         action="append",
         metavar="KEY",
-        help="Get one or more config values from ~/.janito/config.json\n"
+        help="Get one or more config values from ~/.config/janito/config.json\n"
         "  Examples:\n"
         "    janito --get model provider\n"
         "    janito --get model --get provider",
@@ -369,7 +369,7 @@ Note: --set and --set-api-key must be used in separate commands.
         nargs="*",
         action="append",
         metavar="KEY=VALUE",
-        help="Set one or more secrets in ~/.janito/secrets.json\n"
+        help="Set one or more secrets in ~/.config/janito/secrets.json\n"
         "  Examples:\n"
         "    janito --set-secret mykey=myvalue api_key=abc123\n"
         "    janito --set-secret mykey=myvalue --set-secret api_key=abc123",
@@ -380,7 +380,7 @@ Note: --set and --set-api-key must be used in separate commands.
         nargs="*",
         action="append",
         metavar="KEY",
-        help="Get one or more secret values from ~/.janito/secrets.json\n"
+        help="Get one or more secret values from ~/.config/janito/secrets.json\n"
         "  Examples:\n"
         "    janito --get-secret mykey api_key\n"
         "    janito --get-secret mykey --get-secret api_key",
@@ -391,7 +391,7 @@ Note: --set and --set-api-key must be used in separate commands.
         nargs="*",
         action="append",
         metavar="KEY",
-        help="Delete one or more secrets from ~/.janito/secrets.json\n"
+        help="Delete one or more secrets from ~/.config/janito/secrets.json\n"
         "  Examples:\n"
         "    janito --delete-secret mykey old_secret\n"
         "    janito --delete-secret mykey --delete-secret old_secret",
@@ -471,7 +471,7 @@ Note: --set and --set-api-key must be used in separate commands.
         help="Install a plugin from a GitHub URL (e.g., "
         "https://github.com/joaompinto/janito-codesearch-plugin). "
         "Downloads the repository's master zip and extracts it to "
-        "~/.janito/plugins/<repo-name>.",
+        "~/.config/janito/plugins/<repo-name>.",
     )
 
     parser.add_argument(
@@ -488,7 +488,7 @@ Note: --set and --set-api-key must be used in separate commands.
         "--list-plugins",
         action="store_true",
         help="List loaded plugins (from --plugin and autoloaded from "
-        "~/.janito/plugins) and their on_start errors, then exit",
+        "~/.config/janito/plugins) and their on_start errors, then exit",
     )
 
     parser.add_argument(

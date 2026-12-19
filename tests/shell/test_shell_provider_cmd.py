@@ -6,7 +6,7 @@ the name against the supported providers (built-in ``janito.providers``
 entries plus registered variants), updates the shell's displayed
 provider/model and persists the choice to the **project-local** config
 (``./.janito/config.json``, ``provider`` key) so the next session in the same
-project resumes with it.  The global ``~/.janito/config.json`` is never
+project resumes with it.  The global ``~/.config/janito/config.json`` is never
 touched from the shell (that requires ``janito --set provider=<name>``).
 ``/provider`` with no argument lists the current provider and every available
 one.  The command must not match non-``/provider`` input (e.g. ``/providers``)

@@ -113,7 +113,7 @@ def _install_skill_dir(skill_src: Path, skill_path: str, skill_name: str) -> boo
         print(f"Error: Skill path is not a directory: {skill_path}")
         return False
 
-    # Copy skill to ~/.janito/skills/
+    # Copy skill to ~/.config/janito/skills/
     skill_dst = get_default_skills_dir() / skill_name
     print(f"Copying skill to {skill_dst}...")
     _ensure_skills_dir()
@@ -159,8 +159,8 @@ def handle_install_skill(url: str) -> int:
     For GitHub URLs:
     1. Parse the URL to extract owner, repo, branch, and skill path
     2. Clone the repository to a temporary directory
-    3. Copy the skill directory to ~/.janito/skills/<skill-name>
-    4. Register the skill in ~/.janito/skills/skills.json
+    3. Copy the skill directory to ~/.config/janito/skills/<skill-name>
+    4. Register the skill in ~/.config/janito/skills/skills.json
     5. Clean up the temporary directory
 
     Args:
@@ -195,7 +195,7 @@ def handle_install_skill(url: str) -> int:
         if not _clone_repository(repo_url, branch, temp_dir):
             return 1
 
-        # Source path and copy skill to ~/.janito/skills/
+        # Source path and copy skill to ~/.config/janito/skills/
         skill_src = Path(temp_dir) / skill_path
         if not _install_skill_dir(skill_src, skill_path, skill_name):
             return 1

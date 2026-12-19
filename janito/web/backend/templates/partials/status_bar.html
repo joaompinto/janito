@@ -18,7 +18,7 @@
             <div class="status-item gap-sm">
                 <!-- Thinking is a runtime toggle (POST /api/config/thinking):
                      flips the effective state for the next prompt, in memory
-                     only — not persisted to ~/.janito/config.json. -->
+                     only — not persisted to ~/.config/janito/config.json. -->
                 <button type="button" class="flag-badge flag-toggle"
                         :class="{ active: config.thinking }"
                         @click="toggleThinking()"

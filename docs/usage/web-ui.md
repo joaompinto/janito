@@ -180,7 +180,7 @@ The server prints the URL it's listening on, then opens your default browser
   API key set; picking one switches the provider for the **current browser /
   server session only** — it is applied to the running server (the very next
   prompt uses it, no restart needed) but is **not** persisted to
-  `~/.janito/config.json`, so it does not leak into future CLI/web runs and is
+  `~/.config/janito/config.json`, so it does not leak into future CLI/web runs and is
   lost when the server restarts. To make a provider the permanent default, use
   the Settings drawer's "Set Default" button and then Save.
 - **Settings drawer** — edit the model at runtime and manage providers/API

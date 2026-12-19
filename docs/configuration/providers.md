@@ -126,8 +126,8 @@ Or interactively:
 janito --config
 ```
 
-> API keys and OAuth credentials are stored in `~/.janito/auth.json`; the
-> model is stored in `~/.janito/config.json`. janito does not read
+> API keys and OAuth credentials are stored in `~/.config/janito/auth.json`; the
+> model is stored in `~/.config/janito/config.json`. janito does not read
 > `OPENAI_*` environment variables. See
 > [Configuration Priority](index.md#configuration-priority).
 
@@ -150,7 +150,7 @@ OpenAI's **Sign in with ChatGPT** flow for eligible ChatGPT plans
 ([official docs](https://developers.openai.com/siwc)):
 
 ```bash
-janito --login    # browser sign-in, credentials stay in ~/.janito/auth.json (0600)
+janito --login    # browser sign-in, credentials stay in ~/.config/janito/auth.json (0600)
 janito --logout   # remove the ChatGPT credentials (API key untouched)
 ```
 
@@ -206,7 +206,7 @@ Forward that port to the machine that runs your browser, then sign in there:
 
 The redirect to `http://127.0.0.1:PORT/auth/callback` then reaches the headless
 host through the tunnel, and the credentials are stored there in
-`~/.janito/auth.json` (0600). The callback port is chosen at runtime, so read
+`~/.config/janito/auth.json` (0600). The callback port is chosen at runtime, so read
 it from the printed line instead of reusing a previous value, and complete the
 sign-in within the 300-second timeout.
 

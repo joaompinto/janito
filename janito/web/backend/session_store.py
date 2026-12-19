@@ -4,7 +4,7 @@ Each conversation is stored as ``./.janito/sessions/<session_id>/metadata.json``
 (relative to the current working directory, mirroring ``./.janito/changes.jsonl``
 from :mod:`janito.tooling.changes`).  Set ``JANITO_SESSIONS_DIR`` to an absolute
 path to store sessions elsewhere — the Docker image uses it to keep history in
-the persisted ``~/.janito`` volume instead of the read-only workspace.
+the persisted ``~/.config/janito`` volume instead of the read-only workspace.
 
 File format (single JSON object)::
 
@@ -43,7 +43,7 @@ SESSIONS_DIR = Path(".janito") / "sessions"
 
 # Environment variable overriding the sessions directory with an absolute
 # path (or a path relative to the process CWD).  The Docker image sets it to
-# the persisted ``~/.janito/sessions`` volume so history survives container
+# the persisted ``~/.config/janito/sessions`` volume so history survives container
 # recreation instead of landing in the read-only ``/app`` workspace.
 SESSIONS_DIR_ENV = "JANITO_SESSIONS_DIR"
 

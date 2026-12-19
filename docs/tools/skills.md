@@ -16,7 +16,7 @@ Skills are discovered from three locations:
 
 | Location | Path | Purpose |
 |----------|------|---------|
-| **Home** | `~/.janito/skills/` (or `<config_dir>/skills/`) | Global, user-installed skills |
+| **Home** | `~/.config/janito/skills/` (or `<config_dir>/skills/`) | Global, user-installed skills |
 | **Agent** | `.agents/skills/` (in the current working directory) | Project-specific agent skills |
 | **Local** | `.janito/skills/` (in the current working directory) | Project-specific skills |
 
@@ -32,7 +32,7 @@ Install skills from GitHub repositories:
 janito --install-skill https://github.com/user/repo/tree/main/skills/git-commit
 ```
 
-Skills are installed to `~/.janito/skills/<skill-name>/`.
+Skills are installed to `~/.config/janito/skills/<skill-name>/`.
 
 ## List Installed Skills
 
@@ -67,7 +67,7 @@ Skills are stored as directories containing:
 └── resource-file.md  # Optional supplementary files
 ```
 
-Where `<skills-dir>` is `~/.janito/skills/` (home), `.agents/skills/` (agent), or `.janito/skills/` (local).
+Where `<skills-dir>` is `~/.config/janito/skills/` (home), `.agents/skills/` (agent), or `.janito/skills/` (local).
 
 ### SKILL.md Format
 

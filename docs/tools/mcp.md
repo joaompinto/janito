@@ -73,7 +73,7 @@ Shows all configured MCP services and their status.
 
 ## Configuration File
 
-Services are stored in `~/.janito/mcp_services.json`.
+Services are stored in `~/.config/janito/mcp_services.json`.
 
 ### stdio Example
 

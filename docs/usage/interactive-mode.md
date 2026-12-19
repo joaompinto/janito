@@ -116,7 +116,7 @@ Additional slash commands available in the terminal shell:
 | `/ask <question>` | Send a one-off question to the LLM with a **fresh, isolated** chat history (the main conversation is not affected) |
 | `/skills` | List all available skills (home + agents + local) |
 | `/tools` | List all available tools |
-| `/plugins` | List the installed plugins (from `<config_dir>/plugins`, default `~/.janito/plugins`), their paths and whether they loaded in the current session |
+| `/plugins` | List the installed plugins (from `<config_dir>/plugins`, default `~/.config/janito/plugins`), their paths and whether they loaded in the current session |
 | `/read` | Switch the privileges of the whole session to read-only (`"r"` permission tools) — the model can read/search/fetch but cannot write or execute. Applies to all subsequent prompts; reflected in `/priv`, the bottom toolbar and the Turn-rule privilege badge |
 | `/rw` | Switch the privileges of the whole session to read + write (`"r"`/`"w"` permission tools) — the model can read/search/fetch and create, modify or delete files/dirs but cannot execute anything. Applies to all subsequent prompts |
 | `/rwx` | Switch the privileges of the whole session to full access (`"r"`/`"w"`/`"x"` permission tools) — the model gets the full toolset (read, write and execute). Applies to all subsequent prompts |
@@ -167,7 +167,7 @@ with `/`) is never autocompleted.
 Commands that take an argument also autocomplete that argument: after
 `/provider `, the provider names are suggested as you type them, e.g.
 `/provider op` suggests `openai`. Only providers with an API key stored in
-`~/.janito/auth.json` are offered (switching to a key-less provider would
+`~/.config/janito/auth.json` are offered (switching to a key-less provider would
 only make the next prompt fail with an authentication error); the full list
 is still shown by `/provider` with no argument.
 

@@ -4,12 +4,12 @@ janito stores sensitive configuration like API keys and credentials in a separat
 
 ## Secrets File Location
 
-Secrets are stored in `~/.janito/secrets.json`.
+Secrets are stored in `~/.config/janito/secrets.json`.
 
-> **Note:** Provider API keys set with `--set-api-key` are stored separately in `~/.janito/auth.json`. The secrets file is for arbitrary credentials such as app passwords or Azure client IDs.
+> **Note:** Provider API keys set with `--set-api-key` are stored separately in `~/.config/janito/auth.json`. The secrets file is for arbitrary credentials such as app passwords or Azure client IDs.
 
 > **Note:** With `-l`/`--local`, secrets are stored in `./.janito/secrets.json`
-> (the current working directory) instead of `~/.janito/secrets.json`. Reads
+> (the current working directory) instead of `~/.config/janito/secrets.json`. Reads
 > resolve local values first and fall back to the global file, and
 > `--list-secrets` shows both.
 
@@ -64,7 +64,7 @@ janito --delete-secret my_api_key
 
 ## Security Notes
 
-- Secrets are stored locally in `~/.janito/secrets.json`
+- Secrets are stored locally in `~/.config/janito/secrets.json`
 - The file is stored with restricted permissions (600 on Unix systems)
 - `--list-secrets` shows only key names, never values
 - Never share your secrets file or commit it to version control
