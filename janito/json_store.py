@@ -1,7 +1,7 @@
 """Shared JSON-file store base class for Janito configuration.
 
-``auth_config`` (``~/.janito/auth.json``), ``secrets_config``
-(``~/.janito/secrets.json``) and ``mcp_config`` (``~/.janito/mcp_services.json``)
+``auth_config`` (``~/.config/janito/auth.json``), ``secrets_config``
+(``~/.config/janito/secrets.json``) and ``mcp_config`` (``~/.config/janito/mcp_services.json``)
 all implement the same pattern: a JSON file in the config directory with
 path resolution (project-local ``./.janito`` first, base directory as the
 fallback, always merged), a load that deep-merges the
@@ -181,7 +181,7 @@ class JsonFileStore:
 
 
 class AuthConfigStore(JsonFileStore):
-    """Storage for ``~/.janito/auth.json`` (provider -> API key).
+    """Storage for ``~/.config/janito/auth.json`` (provider -> API key).
 
     ChatGPT-plan OAuth state for the ``openai`` provider is stored under the
     reserved ``openai_chatgpt_oauth`` key as a structured dict (issue #154).
@@ -279,7 +279,7 @@ class AuthConfigStore(JsonFileStore):
 
 
 class SecretsConfigStore(JsonFileStore):
-    """Storage for ``~/.janito/secrets.json`` (arbitrary key -> secret)."""
+    """Storage for ``~/.config/janito/secrets.json`` (arbitrary key -> secret)."""
 
     def __init__(self):
         super().__init__("secrets.json")
@@ -322,7 +322,7 @@ class SecretsConfigStore(JsonFileStore):
 
 
 class McpConfigStore(JsonFileStore):
-    """Storage for ``~/.janito/mcp_services.json`` (service registry).
+    """Storage for ``~/.config/janito/mcp_services.json`` (service registry).
 
     Unlike the auth/secrets stores this file is a single document (no local
     merge) and does not restrict permissions.  ``save`` is strict: an I/O

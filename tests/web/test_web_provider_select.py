@@ -4,7 +4,7 @@ The web chat's topbar provider switcher (``janito/web/frontend/js/providerSwitch
 lists the providers that have an API key set (``GET /api/config/providers``
 → ``api_key_set``) and switches the picked one **for the browser/server
 session only** via ``POST /api/config/session-provider`` — it applies to the
-next prompt but is NOT written to ``~/.janito/config.json``.
+next prompt but is NOT written to ``~/.config/janito/config.json``.
 
 Persisting a default is a separate, explicit action (the Settings drawer's
 "Set Default" button) backed by ``POST /api/config/default-provider``.

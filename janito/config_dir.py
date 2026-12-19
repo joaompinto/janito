@@ -3,12 +3,17 @@ Centralized configuration directory management for Janito CLI.
 
 All Janito configuration (config.json, auth.json, secrets.json,
 mcp_services.json and the skills directory) lives under a single base
-directory. By default this is ``~/.janito`` but it can be overridden at
-runtime with the ``-c`` / ``--config-dir`` CLI flag (see :func:`set_config_dir`).
+directory. By default this is ``~/.config/janito`` but it can be overridden
+at runtime with the ``-c`` / ``--config-dir`` CLI flag (see
+:func:`set_config_dir`).
+
+Older versions stored their configuration in ``~/.janito``. When that legacy
+directory is found on startup, :func:`migrate_legacy_config_dir` moves its
+contents to the new default location automatically.
 
 A project-local directory ``./.janito`` (the current working directory) is
 always resolved first, falling back to the base directory (global
-``~/.janito`` or the ``-c`` override) for anything not stored locally.
+``~/.config/janito`` or the ``-c`` override) for anything not stored locally.
 The ``-l`` / ``--local`` CLI flag (see :func:`set_local_config_mode`)
 only selects the write target: configuration is then written to
 ``./.janito`` instead of the base directory. Reads merge local over base
@@ -19,11 +24,21 @@ it can be imported from any configuration module without risking circular
 imports.
 """
 
+import errno
+import logging
+import shutil
+import tempfile
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 # Default base configuration directory. This is the value used when -c/--config-dir
 # is not provided on the command line.
-DEFAULT_CONFIG_DIR = Path.home() / ".janito"
+DEFAULT_CONFIG_DIR = Path.home() / ".config" / "janito"
+
+# Legacy configuration directory used by older Janito versions. Its contents
+# are moved to DEFAULT_CONFIG_DIR automatically on startup when found.
+LEGACY_CONFIG_DIR = Path.home() / ".janito"
 
 # The effective configuration directory. Updated by :func:`set_config_dir` when
 # the user passes -c/--config-dir. Defaults to :data:`DEFAULT_CONFIG_DIR`.
@@ -53,7 +68,7 @@ def set_config_dir(path: str | None) -> None:
 
     Called early in ``main()`` when the ``-c`` / ``--config-dir`` flag is used.
     All configuration, auth and secret files are then stored/read from this
-    directory instead of ``~/.janito``.
+    directory instead of ``~/.config/janito``.
 
     Args:
         path: The directory to use as the base configuration directory. If
@@ -85,7 +100,7 @@ def get_config_dir() -> Path:
     """Get the effective base configuration directory (the write target).
 
     In local mode this returns the project-local ``./.janito`` directory;
-    otherwise it returns ``~/.janito`` (or the value set via
+    otherwise it returns ``~/.config/janito`` (or the value set via
     :func:`set_config_dir`).
 
     Returns:
@@ -100,10 +115,10 @@ def get_config_dirs() -> list[Path]:
     """Get the configuration directories used for resolution, in priority order.
 
     The project-local directory (``./.janito``) always comes first and the
-    base directory (global ``~/.janito`` or the ``-c`` / ``--config-dir``
-    override) is the fallback. The ``-l`` / ``--local`` flag only selects
-    the write target (see :func:`get_config_dir`); reads merge local over
-    base in any case.
+    base directory (global ``~/.config/janito`` or the ``-c`` /
+    ``--config-dir`` override) is the fallback. The ``-l`` / ``--local`` flag
+    only selects the write target (see :func:`get_config_dir`); reads merge
+    local over base in any case.
 
     Returns:
         List of directories to consult, highest priority first.
@@ -118,8 +133,8 @@ def get_config_file_paths(name: str) -> list[Path]:
     """Get all paths for a configuration file, in resolution priority order.
 
     The first entry is always the project-local path (``./.janito/<name>``)
-    followed by the base path (``~/.janito/<name>`` or the ``-c`` override),
-    deduplicated when both resolve to the same directory.
+    followed by the base path (``~/.config/janito/<name>`` or the ``-c``
+    override), deduplicated when both resolve to the same directory.
 
     Args:
         name: The file name (e.g. ``"auth.json"``).
@@ -134,7 +149,7 @@ def get_base_config_dir() -> Path:
     """Get the base configuration directory (the ``-c``/``--config-dir`` value).
 
     Unlike :func:`get_config_dir`, this always returns the *base* directory
-    (``~/.janito`` or the ``-c`` override) and is not affected by
+    (``~/.config/janito`` or the ``-c`` override) and is not affected by
     ``-l``/``--local`` mode.  Used by the task manager to reproduce the
     parent's configuration in child processes (issue #94).
 
@@ -174,3 +189,100 @@ def config_cli_args() -> list[str]:
         # correct even when the child runs in a different working directory.
         args.append(str(_config_dir.absolute()))
     return args
+
+
+def _move_legacy_file(source: Path, target: Path) -> None:
+    """Publish a complete file or symlink without replacing an existing entry."""
+    if source.is_symlink():
+        target.symlink_to(source.readlink(), target_is_directory=source.is_dir())
+    else:
+        try:
+            target.hardlink_to(source)
+        except OSError as exc:
+            if exc.errno != errno.EXDEV:
+                raise
+            # Stage on the destination filesystem before publishing the copy.
+            with tempfile.TemporaryDirectory(dir=target.parent) as staging:
+                staged = Path(staging) / source.name
+                shutil.copy2(source, staged)
+                target.hardlink_to(staged)
+    source.unlink(missing_ok=True)
+
+
+def _move_legacy_contents(source: Path, target: Path) -> bool:
+    """Move entries from ``source`` into ``target`` without overwriting data.
+
+    Directories are merged recursively. Conflicting legacy entries are left
+    in place and a warning is logged.
+    """
+    moved = False
+    target.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for entry in list(source.iterdir()):
+        destination = target / entry.name
+        try:
+            if not entry.is_symlink() and entry.is_dir():
+                destination.mkdir(mode=0o700, exist_ok=True)
+                if destination.is_symlink():
+                    raise FileExistsError(destination)
+                moved = _move_legacy_contents(entry, destination) or moved
+                _remove_empty_legacy_dir(entry)
+            else:
+                _move_legacy_file(entry, destination)
+                moved = True
+        except FileNotFoundError:
+            if entry.exists() or entry.is_symlink():
+                logger.warning("Could not move legacy config entry %s to %s", entry, destination)
+        except FileExistsError:
+            if entry.exists() or entry.is_symlink():
+                logger.warning(
+                    "Leaving legacy config entry %s in place because %s already exists",
+                    entry,
+                    destination,
+                )
+        except OSError as exc:
+            logger.warning("Could not move legacy config entry %s: %s", entry, exc)
+    return moved
+
+
+def _remove_empty_legacy_dir(path: Path) -> None:
+    try:
+        path.rmdir()
+    except OSError as exc:
+        if exc.errno not in (errno.ENOTEMPTY, errno.EEXIST, errno.ENOENT):
+            logger.warning("Could not remove legacy Janito directory %s: %s", path, exc)
+
+
+def migrate_legacy_config_dir(
+    legacy_dir: Path | None = None,
+    target_dir: Path | None = None,
+) -> bool:
+    """Move a legacy ``~/.janito`` config directory to ``~/.config/janito``.
+
+    Called automatically at CLI startup when no ``-c`` / ``--config-dir``
+    override is given.  The legacy directory is removed once its contents have
+    been moved.  Existing destination files are never overwritten (the
+    conflicting source entries are left in the legacy directory and a warning
+    is logged).
+
+    Args:
+        legacy_dir: Optional source directory override (defaults to
+            :data:`LEGACY_CONFIG_DIR`).
+        target_dir: Optional destination directory override (defaults to
+            :data:`DEFAULT_CONFIG_DIR`).
+
+    Returns:
+        ``True`` if at least one legacy entry was moved.
+    """
+    source = Path(legacy_dir) if legacy_dir is not None else LEGACY_CONFIG_DIR
+    target = Path(target_dir) if target_dir is not None else DEFAULT_CONFIG_DIR
+    try:
+        if source.is_symlink() or not source.is_dir() or target.resolve().is_relative_to(source.resolve()):
+            return False
+        moved = _move_legacy_contents(source, target)
+        _remove_empty_legacy_dir(source)
+        if moved:
+            logger.info("Migrated Janito configuration from %s to %s", source, target)
+        return moved
+    except OSError as exc:
+        logger.warning("Could not migrate legacy Janito configuration from %s: %s", source, exc)
+        return False

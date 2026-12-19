@@ -138,10 +138,10 @@ The plugin's `SYSTEM_PROMPT` is appended to the default system prompt.
 janito --plugin DIR            # load one plugin
 janito --plugin DIR1 --plugin DIR2   # load several (repeatable)
 janito --list-plugins          # show loaded plugins and on_start errors
-janito --no-plugins            # do NOT autoload plugins from ~/.janito/plugins
+janito --no-plugins            # do NOT autoload plugins from ~/.config/janito/plugins
 ```
 
-Plugins installed in `~/.janito/plugins` (see
+Plugins installed in `~/.config/janito/plugins` (see
 [Installing Plugins](#installing-plugins)) are **autoloaded** on every
 janito run.  `--no-plugins` disables this autoload; plugins explicitly
 requested with `--plugin DIR` are still loaded.
@@ -167,11 +167,11 @@ janito --install-plugin https://github.com/joaompinto/janito-codesearch-plugin
 ```
 
 This downloads the repository's `master` branch as a zip archive and
-extracts it to `~/.janito/plugins/<repo-name>` (honoring `-c/--config-dir`).
+extracts it to `~/.config/janito/plugins/<repo-name>` (honoring `-c/--config-dir`).
 The plugin is then **autoloaded** on every subsequent janito run.
 
 To uninstall a plugin (removes its directory from
-`~/.janito/plugins/<repo-name>`):
+`~/.config/janito/plugins/<repo-name>`):
 
 ```bash
 janito --uninstall-plugin codesearch
@@ -196,7 +196,7 @@ janito --list-plugins
 ```
 
 Inside the interactive shell, `/plugins` lists the **installed** plugins
-(scanned from `<config_dir>/plugins`, default `~/.janito/plugins`), their
+(scanned from `<config_dir>/plugins`, default `~/.config/janito/plugins`), their
 paths and whether each one loaded in the current session.
 
 ---

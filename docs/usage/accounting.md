@@ -12,7 +12,7 @@ The log is stored at:
 <config dir>/accounting.db
 ```
 
-where the config dir is `~/.janito` by default (honoring `-c/--config-dir`
+where the config dir is `~/.config/janito` by default (honoring `-c/--config-dir`
 and `-l/--local` like every other config file, mirroring the `tools_use.db`
 pattern).
 
@@ -114,14 +114,14 @@ Example output:
 `accounting.db` is a plain SQLite database, so you can query it directly:
 
 ```bash
-sqlite3 ~/.janito/accounting.db \
+sqlite3 ~/.config/janito/accounting.db \
   "SELECT provider, model, SUM(input_tokens) AS in, SUM(output_tokens) AS out,
           ROUND(SUM(cost), 4) AS total_cost
    FROM accounting GROUP BY provider, model ORDER BY total_cost DESC;"
 ```
 
 ```bash
-sqlite3 ~/.janito/accounting.db \
+sqlite3 ~/.config/janito/accounting.db \
   "SELECT cwd, COUNT(*) AS turns, ROUND(SUM(cost), 4) AS total_cost
    FROM accounting GROUP BY cwd ORDER BY total_cost DESC;"
 ```

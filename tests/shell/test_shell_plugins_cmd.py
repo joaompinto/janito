@@ -2,7 +2,7 @@
 Tests for the /plugins shell command.
 
 The shell command lists the plugins installed in the plugins directory
-(<config_dir>/plugins, default ~/.janito/plugins) using
+(<config_dir>/plugins, default ~/.config/janito/plugins) using
 janito.plugin_manager.scan_installed_plugins, showing each plugin's name,
 path and load status for the current session. These tests verify the
 command is registered, dispatches correctly, and renders the expected

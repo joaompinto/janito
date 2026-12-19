@@ -37,7 +37,7 @@ Example output:
 
 ```
 [INFO] Initializing janito...
-[DEBUG] Loading configuration from ~/.janito/config.json
+[DEBUG] Loading configuration from ~/.config/janito/config.json
 [INFO] Using provider: openai
 [DEBUG] API request: model=gpt-6-luna, tokens=150
 [INFO] Processing tools...

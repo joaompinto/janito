@@ -51,7 +51,7 @@ janito supports MCP services with two transport types: **stdio** (for local proc
 
 ## Configuration
 
-Services are stored in `~/.janito/mcp_services.json`.
+Services are stored in `~/.config/janito/mcp_services.json`.
 
 ### stdio transport
 

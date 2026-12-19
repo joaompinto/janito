@@ -50,7 +50,7 @@ def get_default_plugins_dir() -> Path:
     """Get the default plugins directory (honors -c/--config-dir).
 
     Returns:
-        Path: ``<config_dir>/plugins`` (default ``~/.janito/plugins``).
+        Path: ``<config_dir>/plugins`` (default ``~/.config/janito/plugins``).
     """
     return get_config_dir() / "plugins"
 
@@ -308,7 +308,7 @@ def load_plugins(plugin_dirs: list[str | Path] | None) -> list[Plugin]:
 def load_installed_plugins() -> list[Plugin]:
     """Autoload plugins from the default plugins directory.
 
-    Scans ``~/.janito/plugins`` (honoring ``-c/--config-dir``) and loads
+    Scans ``~/.config/janito/plugins`` (honoring ``-c/--config-dir``) and loads
     every subdirectory that contains an ``__init__.py`` as a plugin.
 
     Returns:

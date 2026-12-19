@@ -655,7 +655,10 @@ def test_display_config_path_shortens_home(monkeypatch):
     import janito.config_loaders as config_loaders_mod
 
     home = Path.home()
-    assert config_loaders_mod._display_config_path(home / ".janito" / "config.json") == "~/.janito/config.json"
+    assert (
+        config_loaders_mod._display_config_path(home / ".config" / "janito" / "config.json")
+        == "~/.config/janito/config.json"
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover

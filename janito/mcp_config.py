@@ -1,5 +1,5 @@
 """
-MCP services configuration module for managing ~/.janito/mcp_services.json.
+MCP services configuration module for managing ~/.config/janito/mcp_services.json.
 """
 
 import logging
@@ -19,7 +19,7 @@ def get_mcp_config_path() -> Path:
     """Get the path to the MCP services config file.
 
     Returns:
-        Path: Path to <config-dir>/mcp_services.json (defaults to ~/.janito/mcp_services.json)
+        Path: Path to <config-dir>/mcp_services.json (defaults to ~/.config/janito/mcp_services.json)
     """
     return _store.file_path()
 

@@ -2,7 +2,7 @@
 """Benchmark output-token usage across the configured janito providers.
 
 For every provider that has an API key configured in the janito auth store
-(``~/.janito/auth.json``, discovered via ``janito --list-keys``) this script
+(``~/.config/janito/auth.json``, discovered via ``janito --list-keys``) this script
 runs::
 
     janito -p <provider> -v --log=info "<prompt>"

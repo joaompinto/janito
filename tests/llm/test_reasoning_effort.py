@@ -29,7 +29,7 @@ def _isolate_config_dir(monkeypatch, tmp_path):
 
     ``run_turn`` resolves the reasoning level / thinking from the
     per-provider config (``<provider>.effort``), which lives in the
-    real ``~/.janito`` by default, and ``build_api_config`` reads the auth
+    real ``~/.config/janito`` by default, and ``build_api_config`` reads the auth
     store. Without this fixture tests would read/write the developer's actual
     config, making them order- and environment-dependent.
     """

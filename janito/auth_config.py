@@ -1,7 +1,7 @@
 """
 Authentication configuration management for Janito CLI.
 
-Handles storage and retrieval of API keys in ~/.janito/auth.json
+Handles storage and retrieval of API keys in ~/.config/janito/auth.json
 
 Structure:
 {
@@ -10,7 +10,7 @@ Structure:
 }
 
 The default provider is a configuration concern: it is stored under the
-``provider`` key in ~/.janito/config.json (see janito.general_config),
+``provider`` key in ~/.config/janito/config.json (see janito.general_config),
 never in auth.json.
 """
 
@@ -35,7 +35,7 @@ def get_auth_file_paths() -> list[Path]:
     """Get all auth.json paths used for resolution, in priority order.
 
     The project-local path (``./.janito/auth.json``) always comes first,
-    followed by the base path (``~/.janito/auth.json`` or the ``-c`` /
+    followed by the base path (``~/.config/janito/auth.json`` or the ``-c`` /
     ``--config-dir`` override). ``-l`` / ``--local`` only selects the write
     target.
 

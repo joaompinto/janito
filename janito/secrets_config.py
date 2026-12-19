@@ -1,7 +1,7 @@
 """
 Secrets configuration management for Janito CLI.
 
-Handles storage and retrieval of secrets in ~/.janito/secrets.json
+Handles storage and retrieval of secrets in ~/.config/janito/secrets.json
 
 Structure:
 {
@@ -35,7 +35,7 @@ def get_secrets_file_paths() -> list[Path]:
     """Get all secrets.json paths used for resolution, in priority order.
 
     The project-local path (``./.janito/secrets.json``) always comes first,
-    followed by the base path (``~/.janito/secrets.json`` or the ``-c`` /
+    followed by the base path (``~/.config/janito/secrets.json`` or the ``-c`` /
     ``--config-dir`` override). ``-l`` / ``--local`` only selects the write
     target.
 

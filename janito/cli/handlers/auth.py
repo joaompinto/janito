@@ -148,7 +148,7 @@ def handle_list_keys(args) -> int:
 
     Shows the providers configured in each existing auth.json along the
     resolution chain: with ``-l`` / ``--local`` both the project-local
-    ``./.janito/auth.json`` and the global ``~/.janito/auth.json`` (or the
+    ``./.janito/auth.json`` and the global ``~/.config/janito/auth.json`` (or the
     ``-c`` override) are listed; otherwise only the base file is shown.
 
     Args:

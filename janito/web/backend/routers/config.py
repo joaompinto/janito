@@ -68,7 +68,7 @@ async def get_config(request: Request):
 
 @router.patch("")
 async def patch_config(request: Request):
-    """Update mutable config values and persist them to ``~/.janito/config.json``.
+    """Update mutable config values and persist them to ``~/.config/janito/config.json``.
 
     Only a safe subset of fields is mutable at runtime. Thinking mode and
     verbose logging are CLI-level flags and cannot be changed here; the
@@ -145,7 +145,7 @@ async def set_thinking(request: Request):
     Web counterpart of the CLI's ``--thinking`` flag, scoped to the running
     server: the status-bar "thinking" badge posts here and the new value
     applies to the very next prompt.  Like the session-provider override it
-    is kept **in memory only** -- ``~/.janito/config.json`` is left
+    is kept **in memory only** -- ``~/.config/janito/config.json`` is left
     untouched, so it does not leak into future CLI or web runs and is lost
     when the server restarts.
 
@@ -190,10 +190,10 @@ async def list_providers(request: Request):
       ``endpoint`` is ``None`` for standard OpenAI and the ``CUSTOM_ENDPOINT``
       marker for "custom".
     * ``config_store`` -- the per-provider ``model`` and ``endpoint``
-      overrides stored in ``~/.janito/config.json`` under
+      overrides stored in ``~/.config/janito/config.json`` under
       ``providers.<name>.{model,endpoint}``.
     * ``auth_config.get_api_key()`` -- whether an API key exists for the
-      provider in ``~/.janito/auth.json`` (the key itself is never sent;
+      provider in ``~/.config/janito/auth.json`` (the key itself is never sent;
       only ``api_key_set: bool``).
     * ``general_config.get_active_provider()`` -- the persisted default
       provider (``active: true`` on that entry).
@@ -255,12 +255,12 @@ async def set_session_provider(request: Request):
 
     Triggered by the chat-page topbar combo: the chosen provider becomes the
     one used by the next prompt, but the change is kept **in memory only** --
-    ``~/.janito/config.json`` is left untouched, so it does not leak into
+    ``~/.config/janito/config.json`` is left untouched, so it does not leak into
     future CLI or web runs and is lost when the server restarts.  (The
     Settings drawer's explicit "Set Default" button is the persisting
     counterpart and still uses ``POST /api/config/default-provider``.)
 
-    A provider without an API key stored in ``~/.janito/auth.json`` is
+    A provider without an API key stored in ``~/.config/janito/auth.json`` is
     rejected with ``400`` -- switching to it would only make the next prompt
     fail with an authentication error.  The combo relies on this guard (it
     lists exactly the providers with a key set).
@@ -309,7 +309,7 @@ async def set_session_provider(request: Request):
             status_code=409,
         )
 
-    # In-memory only: nothing is written to ~/.janito/config.json here.
+    # In-memory only: nothing is written to ~/.config/janito/config.json here.
     # Adopt the new provider's configured model too -- keeping a model that
     # belongs to the previous provider would make the next API call fail.
     config = _get_config(request)
@@ -338,14 +338,14 @@ async def set_session_provider(request: Request):
 
 @router.post("/default-provider")
 async def set_default_provider(request: Request):
-    """Promote a provider to the default (persisted in ``~/.janito/config.json``).
+    """Promote a provider to the default (persisted in ``~/.config/janito/config.json``).
 
     Web counterpart of ``janito --set provider=<name>``: the value is written
     to the config file so future CLI *and* web runs pick it up, and it is
     also mirrored into this running server's config so the next prompt
     resolves the new provider without a restart.
 
-    A provider without an API key stored in ``~/.janito/auth.json`` is
+    A provider without an API key stored in ``~/.config/janito/auth.json`` is
     rejected with ``400``: promoting it would only make the next prompt fail
     with an authentication error.  The web UI's provider lists rely on this
     guard (they list exactly the providers with a key set).
@@ -411,7 +411,7 @@ async def set_default_provider(request: Request):
 
 @router.post("/api-key")
 async def set_provider_api_key(request: Request):
-    """Store an API key for a provider (persisted in ``~/.janito/auth.json``).
+    """Store an API key for a provider (persisted in ``~/.config/janito/auth.json``).
 
     Web counterpart of ``janito --set-api-key <key> --provider <name>``:
     the key is written to the auth file (mode ``0600``) so both CLI and web
