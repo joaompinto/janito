@@ -3,12 +3,12 @@
 Janito - AI Coding Agent with tools, MCP, and skills.
 
 This CLI resolves its configuration from local files (no environment variables):
-- API key:  from ~/.janito/auth.json for the active provider (--set-api-key)
+- API key:  from ~/.config/janito/auth.json for the active provider (--set-api-key)
 - Endpoint: the provider's built-in default, or an endpoint override in
-            ~/.janito/config.json (--set endpoint=...)
+            ~/.config/janito/config.json (--set endpoint=...)
 - Model:    --model, or the provider's configured model (--set model=...)
 
-API keys are stored securely in ~/.janito/auth.json using the --set-api-key option.
+API keys are stored securely in ~/.config/janito/auth.json using the --set-api-key option.
 
 The CLI includes function calling tools that can be used by the AI model.
 
@@ -58,7 +58,13 @@ from .cli.input import read_stdin_prompt
 from .cli.logging_config import setup_logging
 from .cli.parser import create_parser
 from .cli.setup import validate_runtime_config, validate_system_prompt_file
-from .config_dir import set_config_dir, set_local_config_mode
+from .config_dir import (
+    DEFAULT_CONFIG_DIR,
+    get_base_config_dir,
+    migrate_legacy_config_dir,
+    set_config_dir,
+    set_local_config_mode,
+)
 from .privileges import Privileges
 from .providers.validation import validate_model_name, validate_provider_name
 
@@ -83,9 +89,13 @@ def _track_rc(exit_code: int, new_rc: int) -> int:
 
 def _setup_runtime(args) -> int | None:
     """Apply early CLI overrides (config dir, local mode, logging, provider, privileges)."""
-    set_config_dir(getattr(args, "config_dir", None))
+    config_dir = getattr(args, "config_dir", None)
+    set_config_dir(config_dir)
     set_local_config_mode(getattr(args, "local", False))
     setup_logging(args.log)
+
+    if not config_dir and get_base_config_dir() == DEFAULT_CONFIG_DIR:
+        migrate_legacy_config_dir()
 
     # --no-tools: disable all tools (autoload toolsets, skill tools,
     # plugin tools, and server-side/builtin provider tools).
@@ -458,7 +468,7 @@ def main():
     # commands and system-prompt sections are registered for the session.
     # Runs after _setup_runtime so privileges are already applied.
     #
-    # - Plugins installed in ~/.janito/plugins are autoloaded unless
+    # - Plugins installed in ~/.config/janito/plugins are autoloaded unless
     #   --no-plugins is passed (they are independent of --no-tools).
     # - Plugins explicitly requested with --plugin DIR are always loaded.
     if not getattr(args, "no_tools", False) and (

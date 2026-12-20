@@ -10,16 +10,22 @@ Learn how to configure janito for your needs.
 
 ## Configuration File
 
-janito stores your configuration in `~/.janito/`. The main configuration file is `~/.janito/config.json`.
+janito stores your configuration in `~/.config/janito/`. The main configuration file is `~/.config/janito/config.json`.
+
+> **Automatic migration:** if an older `~/.janito/` directory exists, janito
+> moves its contents to `~/.config/janito/` automatically on the next startup
+> (when no `-c`/`--config-dir` override is given). Existing files in the new
+> directory are never overwritten; conflicting legacy files are left in
+> `~/.janito/`.
 
 > **Custom config directory:** Use `-c`/`--config-dir <dir>` to store *all* config
 > (config, auth, secrets, MCP services and skills) in a different directory
-> instead of `~/.janito`. For example: `janito -c ~/myconf --set provider=openai`.
+> instead of `~/.config/janito`. For example: `janito -c ~/myconf --set provider=openai`.
 
 > **Project-local config:** `./.janito` (the current working directory) is always
-> resolved first, falling back to the global `~/.janito` directory. Use
+> resolved first, falling back to the global `~/.config/janito` directory. Use
 > `-l`/`--local` to *store* config, API keys and secrets in `./.janito`
-> instead of `~/.janito`; `--list-keys` / `--list-secrets` show both. For
+> instead of `~/.config/janito`; `--list-keys` / `--list-secrets` show both. For
 > example: `janito -l --set model=gpt-6-luna`. The shell commands
 > `/provider <name>` and `/model <name>` also persist their selection to the
 > project-local `./.janito/config.json` (never the global one), so the next
@@ -33,7 +39,7 @@ janito --show-config
 
 ### Configuration Options
 
-These keys are stored in `~/.janito/config.json` (set them with `--set`).
+These keys are stored in `~/.config/janito/config.json` (set them with `--set`).
 Keys are *scoped* — `model`/`endpoint` live per provider and the model-level
 keys per provider **and** model (see the note below and
 [CLI Options — Configuration Keys](../reference/cli-options.md#configuration-keys)):
@@ -194,15 +200,15 @@ Configuration is resolved from local files — janito does **not** read any
 overrides earlier):
 
 1. Provider's built-in default (endpoint) / no default (model)
-2. Configuration file (`~/.janito/config.json`; the project-local
+2. Configuration file (`~/.config/janito/config.json`; the project-local
    `./.janito/config.json` is always consulted first and its values
    override the global ones)
 3. Command-line arguments (`--model`, `--provider`, `--set endpoint=...`)
 
-API keys are read from the per-provider key stored in `~/.janito/auth.json`
+API keys are read from the per-provider key stored in `~/.config/janito/auth.json`
 (set with `--set-api-key <key> --provider <name>`). There is no environment
 variable fallback. Keys in `./.janito/auth.json` always take
-precedence over `~/.janito/auth.json`.
+precedence over `~/.config/janito/auth.json`.
 
 > **Note:** When using CLI arguments, `--set` and `--set-api-key` must be run as **separate commands**. They cannot be combined in a single invocation.
 

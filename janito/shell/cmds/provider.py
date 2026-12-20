@@ -11,7 +11,7 @@ The provider name is validated against the built-in providers (the
 **project-local** config (``./.janito/config.json``, ``provider`` key):
 the next session started in the same project resumes with this provider,
 because config reads merge the local file over the global one.  The
-global ``~/.janito/config.json`` is never touched from the shell -- use
+global ``~/.config/janito/config.json`` is never touched from the shell -- use
 ``janito --set provider=<name>`` to persist a machine-level default.
 The switch takes effect immediately for the running session, whether or
 not the session was started with ``--provider``.
@@ -41,7 +41,7 @@ def available_provider_names(prefix: str = "", *, only_with_api_key: bool = Fals
     Args:
         prefix: The partial provider name typed so far.
         only_with_api_key: When True, only providers that have an API key
-            stored in ``~/.janito/auth.json`` are returned.  The shell's
+            stored in ``~/.config/janito/auth.json`` are returned.  The shell's
             ``/provider`` argument autocompletion passes True so that only
             providers the user can actually switch to are suggested; the
             ``/provider`` display (no argument) keeps listing every provider
@@ -122,7 +122,7 @@ class ProviderCmdHandler(CmdHandler):
         # Runtime switch plus project-local persistence (issue #198): the
         # flat ``provider`` key is written to ./.janito/config.json so the
         # next session in this project resumes with the same provider.  The
-        # global ~/.janito/config.json is never touched from the shell.
+        # global ~/.config/janito/config.json is never touched from the shell.
         shell.provider = canonical
         if not set_local_config_value("provider", canonical):
             print("[WARN] Could not save the provider to ./.janito/config.json for this project.")

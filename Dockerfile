@@ -6,7 +6,7 @@
 #   docker build -t janito:local .
 #   docker run --rm -p 9090:9090 \
 #     -e JANITO_WEB_TOKEN=secret \
-#     -v janito-config:/home/appuser/.janito \
+#     -v janito-config:/home/appuser/.config/janito \
 #     janito:local
 #
 # Then open http://localhost:9090
@@ -14,7 +14,7 @@
 # Set JANITO_WEB_PORT to listen on a different port (remember to publish the
 # same port, e.g. -e JANITO_WEB_PORT=8080 -p 8080:8080).
 #
-# Config, auth and chat history live under /home/appuser/.janito (a VOLUME).
+# Config, auth and chat history live under /home/appuser/.config/janito (a VOLUME).
 # JANITO_SESSIONS_DIR points the session store there so history survives
 # container recreation instead of being written to the read-only /app.
 #
@@ -26,7 +26,7 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     JANITO_WEB_PORT=9090 \
-    JANITO_SESSIONS_DIR=/home/appuser/.janito/sessions
+    JANITO_SESSIONS_DIR=/home/appuser/.config/janito/sessions
 
 WORKDIR /app
 
@@ -46,13 +46,13 @@ RUN pip install uv && \
     uv sync --frozen --no-dev --extra web
 ENV PATH="/app/.venv/bin:$PATH"
 
-# Run as non-root; config/auth/sessions live in ~/.janito (/home/appuser/.janito).
+# Run as non-root; config/auth/sessions live in ~/.config/janito (/home/appuser/.config/janito).
 RUN useradd --create-home --shell /bin/bash appuser && \
-    mkdir -p /home/appuser/.janito && \
-    chown -R appuser:appuser /home/appuser/.janito
+    mkdir -p /home/appuser/.config/janito && \
+    chown -R appuser:appuser /home/appuser/.config/janito
 USER appuser
 
-VOLUME ["/home/appuser/.janito"]
+VOLUME ["/home/appuser/.config/janito"]
 
 EXPOSE 9090
 

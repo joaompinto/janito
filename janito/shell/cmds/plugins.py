@@ -5,7 +5,7 @@ Usage:
     /plugins    - List all installed plugins
 
 The command scans the plugins directory (``<config_dir>/plugins``, default
-``~/.janito/plugins``) and shows each installed plugin, its path and
+``~/.config/janito/plugins``) and shows each installed plugin, its path and
 whether it was loaded in the current session (cross-referenced with the
 plugins loaded by ``janito.plugin_manager.load_plugins`` /
 ``load_installed_plugins``).

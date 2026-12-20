@@ -19,7 +19,7 @@ def handle_list_plugins(args) -> int:
     """Handle --list-plugins command.
 
     Displays the plugins loaded via ``--plugin`` and autoloaded from
-    ``~/.janito/plugins`` (registered by ``janito.plugin_manager.load_plugins``
+    ``~/.config/janito/plugins`` (registered by ``janito.plugin_manager.load_plugins``
     / ``load_installed_plugins``) and any ``on_start`` errors.
 
     Args:
@@ -129,7 +129,7 @@ def handle_uninstall_plugin(name: str) -> int:
     Removes the installed plugin whose ``name`` (the ``name`` symbol
     exported by the plugin's ``__init__.py``, as shown by
     ``--list-plugins``) matches ``name``.  For example, the codesearch
-    plugin installs to ``~/.janito/plugins/janito-codesearch-plugin`` but
+    plugin installs to ``~/.config/janito/plugins/janito-codesearch-plugin`` but
     its plugin name is ``codesearch``, so ``--uninstall-plugin codesearch``
     removes that directory.  Broken plugins that cannot be imported are
     matched by their directory name as a fallback.
@@ -170,7 +170,7 @@ def handle_install_plugin(url: str) -> int:
     """Install a plugin from a GitHub URL.
 
     Downloads the repository's ``master`` zip archive from GitHub and
-    extracts it to ``~/.janito/plugins/<repo-name>``.
+    extracts it to ``~/.config/janito/plugins/<repo-name>``.
 
     Args:
         url: GitHub repository URL.

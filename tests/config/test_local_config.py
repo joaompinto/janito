@@ -2,7 +2,7 @@
 Tests for the -l/--local CLI switch (project-local configuration).
 
 Project-local ``./.janito`` is always merged over the base directory
-(global ``~/.janito`` or the ``-c`` / ``--config-dir`` override) on reads.
+(global ``~/.config/janito`` or the ``-c`` / ``--config-dir`` override) on reads.
 When ``-l`` / ``--local`` is active:
 
 - ``--set`` / ``--set-api-key`` / ``--set-secret`` (and friends) write to the

@@ -3,9 +3,10 @@ Tests for the -c/--config-dir feature.
 
 The ``config_dir`` module holds a single global configuration directory used by
 all config modules (general_config, auth_config, secrets_config, mcp_config and
-skills). By default this is ``~/.janito`` but :func:`set_config_dir` overrides
-it so every config/auth/secret/MCP/skills file is stored in the requested
-directory instead.
+skills). By default this is ``~/.config/janito`` but :func:`set_config_dir`
+overrides it so every config/auth/secret/MCP/skills file is stored in the
+requested directory instead. A legacy ``~/.janito`` directory is migrated
+automatically via :func:`migrate_legacy_config_dir`.
 """
 
 import json
@@ -33,8 +34,9 @@ def _point_at(monkeypatch, tmp_path):
 
 if pytest is not None:
 
-    def test_default_config_dir_is_home_janito():
-        assert config_dir_mod.DEFAULT_CONFIG_DIR == Path.home() / ".janito"
+    def test_default_config_dir_is_xdg_config_janito():
+        assert config_dir_mod.DEFAULT_CONFIG_DIR == Path.home() / ".config" / "janito"
+        assert config_dir_mod.LEGACY_CONFIG_DIR == Path.home() / ".janito"
 
     def test_set_config_dir_updates_all_module_paths(monkeypatch, tmp_path):
         config_dir = _point_at(monkeypatch, tmp_path)
@@ -63,7 +65,7 @@ if pytest is not None:
         gc.set_config_value("provider", "openai")
         # The file must land inside the custom directory...
         assert (config_dir / "config.json").exists()
-        # ...and NOT in the default ~/.janito location.
+        # ...and NOT in the default ~/.config/janito location.
         assert gc.load_config()["provider"] == "openai"
         with open(config_dir / "config.json") as f:
             assert json.load(f)["provider"] == "openai"
@@ -100,6 +102,97 @@ if pytest is not None:
         monkeypatch.setattr(config_dir_mod, "_config_dir", other_dir)
         # Nothing was ever written to other_dir, so config should be empty.
         assert gc.load_config() == {}
+
+    def test_migrate_legacy_moves_files_and_removes_old_dir(tmp_path):
+        legacy = tmp_path / ".janito"
+        target = tmp_path / ".config" / "janito"
+        legacy.mkdir()
+        (legacy / "config.json").write_text(json.dumps({"provider": "openai"}))
+        skill = legacy / "skills" / "demo"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("skill")
+
+        assert config_dir_mod.migrate_legacy_config_dir(legacy, target) is True
+
+        assert (target / "config.json").exists()
+        assert (target / "skills" / "demo" / "SKILL.md").read_text() == "skill"
+        assert not legacy.exists()
+
+    def test_migrate_legacy_merges_directories(tmp_path):
+        legacy = tmp_path / ".janito"
+        target = tmp_path / ".config" / "janito"
+        (legacy / "skills" / "legacy-skill").mkdir(parents=True)
+        (target / "skills" / "new-skill").mkdir(parents=True)
+        (legacy / "skills" / "legacy-skill" / "SKILL.md").write_text("legacy")
+        (target / "skills" / "new-skill" / "SKILL.md").write_text("new")
+
+        assert config_dir_mod.migrate_legacy_config_dir(legacy, target) is True
+
+        assert (target / "skills" / "legacy-skill" / "SKILL.md").read_text() == "legacy"
+        assert (target / "skills" / "new-skill" / "SKILL.md").read_text() == "new"
+        assert not legacy.exists()
+
+    def test_migrate_legacy_never_overwrites_existing_files(tmp_path):
+        legacy = tmp_path / ".janito"
+        target = tmp_path / ".config" / "janito"
+        legacy.mkdir()
+        target.mkdir(parents=True)
+        (legacy / "config.json").write_text(json.dumps({"provider": "old"}))
+        (legacy / "secrets.json").write_text(json.dumps({"token": "legacy"}))
+        (target / "config.json").write_text(json.dumps({"provider": "new"}))
+
+        assert config_dir_mod.migrate_legacy_config_dir(legacy, target) is True
+
+        assert json.loads((target / "config.json").read_text()) == {"provider": "new"}
+        assert (target / "secrets.json").exists()
+        # The conflicting file stays in the legacy directory, which is not
+        # removed while conflicts remain.
+        assert (legacy / "config.json").exists()
+        assert not (legacy / "secrets.json").exists()
+
+    def test_migrate_legacy_missing_dir_is_noop(tmp_path):
+        legacy = tmp_path / ".janito"
+        target = tmp_path / ".config" / "janito"
+
+        assert config_dir_mod.migrate_legacy_config_dir(legacy, target) is False
+        assert not target.exists()
+
+    def test_main_runs_legacy_migration_without_config_override(monkeypatch, tmp_path):
+        from janito import __main__ as main_mod
+
+        legacy = tmp_path / ".janito"
+        legacy.mkdir()
+        (legacy / "config.json").write_text(json.dumps({"privileges": "r"}))
+        target = tmp_path / ".config" / "janito"
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(main_mod, "DEFAULT_CONFIG_DIR", target)
+        monkeypatch.setattr(config_dir_mod, "DEFAULT_CONFIG_DIR", target)
+        monkeypatch.setattr(config_dir_mod, "LEGACY_CONFIG_DIR", legacy)
+        monkeypatch.setattr(config_dir_mod, "_config_dir", target)
+        monkeypatch.setattr(main_mod._privileges_mod, "running_privileges", None)
+        monkeypatch.setattr(sys, "argv", ["janito", "--get", "privileges"])
+
+        assert main_mod.main() == 0
+        assert (target / "config.json").exists()
+        assert not legacy.exists()
+        privileges = main_mod._privileges_mod.running_privileges
+        assert privileges.READ
+        assert not privileges.WRITE
+        assert not privileges.EXEC
+
+    def test_main_skips_legacy_migration_with_config_override(monkeypatch, tmp_path):
+        from janito import __main__ as main_mod
+
+        calls = []
+        monkeypatch.setattr(main_mod, "migrate_legacy_config_dir", lambda: calls.append(True))
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["janito", "-c", str(tmp_path), "--no-plugins", "--no-tools", "--list-plugins"],
+        )
+
+        assert main_mod.main() == 0
+        assert calls == []
 
 else:  # pragma: no cover - fallback runner without pytest
 

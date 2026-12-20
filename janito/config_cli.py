@@ -2,7 +2,7 @@
 CLI-facing config helpers.
 
 These functions implement the ``--set`` / ``--get`` / ``--unset`` CLI
-operations on ``~/.janito/config.json``: resolving provider-scoped and
+operations on ``~/.config/janito/config.json``: resolving provider-scoped and
 model-scoped keys, coercing values (ints/bools), normalizing API types and
 validating provider names.  They were extracted from
 :mod:`janito.general_config` so the core config storage module stays focused
