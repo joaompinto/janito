@@ -8,6 +8,7 @@ import os
 import signal
 import subprocess
 import sys
+from collections import deque
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Any
 
@@ -164,6 +165,8 @@ class InteractiveShell(_SessionMixin):
         # Set by /multi for the next prompt only; automatically resets
         # after a multiline input is submitted
         self.multiline_mode = False
+        self._queued_prompts = deque()
+        self._input_draft = ""
 
         # Auto-load registered commands if not provided
         if commands is None:
@@ -225,7 +228,8 @@ class InteractiveShell(_SessionMixin):
         prompt_text = HTML(f'<style bg="#00008b">{self.model} # </style>')
 
         try:
-            result = self.session.prompt(prompt_text, multiline=self.multiline_mode)
+            result = self.session.prompt(prompt_text, multiline=self.multiline_mode, default=self._input_draft)
+            self._input_draft = ""
             if result is None and self.restart_requested:
                 # F2 was pressed: the key binding exits the prompt app with a
                 # ``None`` result, the same value the run loop uses to signal
@@ -402,6 +406,25 @@ class InteractiveShell(_SessionMixin):
         return False
 
     def _run_turn(self, user_input: str, tools: list[dict[str, Any]] | None = None) -> None:
+        """Run a turn with live steering/queue input on interactive terminals."""
+        if not sys.stdin.isatty():
+            self._execute_turn(user_input, tools)
+            return
+        from .live_input import BusyComposer
+
+        succeeded = False
+        composer = BusyComposer(self)
+        try:
+            with composer:
+                succeeded = self._execute_turn(user_input, tools)
+        finally:
+            if not succeeded or composer.control.cancel_event.is_set():
+                composer.control.cancel()
+                self._queued_prompts.clear()
+        if succeeded:
+            self._queued_prompts.extend(composer.control.take_queued())
+
+    def _execute_turn(self, user_input: str, tools: list[dict[str, Any]] | None = None) -> bool:
         """Send a prompt to the AI and update the conversation state.
 
         Args:
@@ -431,6 +454,7 @@ class InteractiveShell(_SessionMixin):
         # (issue #94).  Reset when the turn ends so a restricted turn never
         # leaks into the next one.
         turn_privileges_token = set_turn_privileges(resolve_turn_privileges(tools_to_use))
+        succeeded = False
         try:
             result = self.turn_func(
                 user_input,
@@ -451,6 +475,7 @@ class InteractiveShell(_SessionMixin):
             # else is needed there.
             if hasattr(result, "input_items"):
                 self._record_responses_result(result)
+            succeeded = True
             # On success, keep the recorded start where it is (before this
             # turn) so /rewind can undo the last exchange. The next turn
             # will update it before its own run_turn call.
@@ -495,6 +520,8 @@ class InteractiveShell(_SessionMixin):
             # longer counts (the pre-prompt rule derives Turn N from
             # history_turns, issue #78).
             self._rollback_history()
+            if self.conversation_items is not None:
+                del self.conversation_items[self.conversation_turn :]
             print("Request interrupted, previous prompt/answer removed from the conversation history.")
         finally:
             reset_turn_privileges(turn_privileges_token)
@@ -507,6 +534,7 @@ class InteractiveShell(_SessionMixin):
         # in flight.  This fires on every path through _run_turn -- success
         # and rollback alike -- because none of the except clauses re-raise.
         self._print_running_tasks_notice()
+        return succeeded
 
     def _running_tasks(self) -> list[dict[str, Any]]:
         """Snapshot of tasks still running, best-effort (issue #101).
@@ -768,7 +796,8 @@ class InteractiveShell(_SessionMixin):
                     " privileges",
                 )
             _rich_console.print(Rule(_turn_title))
-            user_input = self._get_user_input()
+            queued = bool(self._queued_prompts)
+            user_input = self._queued_prompts.popleft() if queued else self._get_user_input()
             if user_input is None:
                 # Quit: persist the current state so `janito -C` can resume it.
                 self._save_snapshot()
@@ -791,7 +820,7 @@ class InteractiveShell(_SessionMixin):
 
             # Handle clear text, registered commands, unknown commands and
             # !cmd shell execution.
-            if self._dispatch_input(user_input):
+            if not queued and self._dispatch_input(user_input):
                 self._save_snapshot()
                 # Check if exit was requested via a command
                 if self.exit_requested:

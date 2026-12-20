@@ -97,9 +97,36 @@ Plain keyboard/input commands in interactive mode:
 | `clear` | Clear conversation and start a new one |
 | `Ctrl+D` / `Ctrl+Z` + `Enter` (Windows) | Exit (EOF) |
 | `Ctrl+C` | While idle: asks whether to quit the conversation. While a response is pending: cancels the request and rolls the last prompt/answer back out of the history |
-| `Enter` | While a prompt is pending ("Waiting for response from the API server..."), cancels the request and keeps the prompt in the conversation history |
+| `Enter` | Sends when idle; while working, submits the typed instruction as steering at the next complete model/tool boundary |
+| `Ctrl+Enter` | While working, queues the typed message as a separate follow-up after the current turn |
+| `Alt+Enter` / `Ctrl+J` | Terminal fallbacks for Queue while working |
 | `F2` | Clear the conversation and start a fresh one (like `clear`) |
 | `F12` | "Do It" — auto-sends a `Do It` prompt to continue an existing plan |
+
+### Steering and queued follow-ups
+
+During a conversation turn, a **Working >** input stays available while the
+model responds or tools run. Type an instruction and press **Enter** to steer
+the current turn. Steering waits for the complete model response and all its
+tool results; it never interrupts or undoes a running tool. An empty Enter
+does nothing.
+
+Press **Ctrl+Enter** to queue a separate follow-up instead. Follow-ups run
+automatically in submission order after the current turn, including steering,
+finishes. The working toolbar shows the shortcuts and pending counts. An
+unfinished draft is preserved when the agent returns to the idle prompt.
+Pending instructions are memory-only; cancellation or an error clears them.
+Text submitted while working is model input, not a shell or slash command.
+
+**Terminal support:** Ctrl+Enter requires a terminal that sends a distinct
+modified-Enter sequence (CSI-u or modifyOtherKeys). If your terminal sends
+plain Enter for both keys, use **Alt+Enter** (or **Esc, then Enter**) or
+**Ctrl+J** to queue. Janito cannot distinguish identical terminal bytes.
+
+If a tool asks a question, the same composer accepts its answer with Enter
+instead of submitting steering. **Ctrl+C** stops the turn and rolls back its
+conversation rows; a running tool may need to finish before cancellation
+is observed. Rollback cannot undo tool side effects.
 
 ## Chat Commands
 

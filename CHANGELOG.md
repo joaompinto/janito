@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Changes since `v4.57.0` (2026-12-14).
 
+### Added
+
+- Web chat: Enter steers an active response at the next safe model step;
+  Ctrl/Cmd+Enter queues a follow-up after the response. The composer includes
+  Steer/Queue buttons with shortcut badges and a per-conversation pending-message list.
+- Interactive terminal chat: keep a working input available during model/tool
+  execution. Enter steers at safe round boundaries; Ctrl+Enter queues FIFO
+  follow-ups, with Alt+Enter / Ctrl+J fallbacks for terminal compatibility.
+  Tool questions use the same input, and unfinished drafts survive turn completion.
+
 ### Changed
 
 - Default configuration directory moved from `~/.janito` to `~/.config/janito`. On startup, an existing legacy `~/.janito` directory is automatically migrated (moved) to `~/.config/janito` when no explicit `-c`/`--config-dir` is given; existing files at the new location are never overwritten.
+
+### Fixed
+
+- On narrow screens, the conversation sidebar opens over the chat so it no
+  longer pushes Send, Steer or Queue off screen.
+- Web chat composer: show only Send when idle, and Steer plus Queue while the
+  agent is working. Display shortcuts directly on the buttons, without a separate help block.
+- Web chat cancellation and errors clear pending messages and roll back the
+  entire active turn, including steering instructions, without removing earlier turns.
