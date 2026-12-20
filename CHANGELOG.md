@@ -19,6 +19,10 @@ Changes since `v4.57.0` (2026-12-14).
   follow-ups, with Alt+Enter / Ctrl+J fallbacks for terminal compatibility.
   Tool questions use the same input, and unfinished drafts survive turn completion.
 
+### Changed
+
+- Default configuration directory moved from `~/.janito` to `~/.config/janito`. On startup, an existing legacy `~/.janito` directory is automatically migrated (moved) to `~/.config/janito` when no explicit `-c`/`--config-dir` is given; existing files at the new location are never overwritten.
+
 ### Fixed
 
 - On narrow screens, the conversation sidebar opens over the chat so it no

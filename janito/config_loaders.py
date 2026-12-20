@@ -4,7 +4,7 @@ Per-provider config loaders.
 These helpers read provider-scoped values (``model``, ``endpoint``) and
 model-scoped values (``max-output-tokens``, ``max-input-tokens``,
 ``effort``, ``api-type``, ``stateless-mode``) from
-``~/.janito/config.json``.  They were extracted from
+``~/.config/janito/config.json``.  They were extracted from
 :mod:`janito.general_config` so the core config storage module stays focused
 on read/write primitives.
 
@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 
 class ProviderConfigLoader:
-    """Read provider/model-scoped values from ``~/.janito/config.json``.
+    """Read provider/model-scoped values from ``~/.config/janito/config.json``.
 
     Each loader resolves the provider (``--provider`` CLI argument first, then
     the configured ``provider`` value) and reads its config key.  The
@@ -104,7 +104,7 @@ class ProviderConfigLoader:
         return get_config_value(model_config_key(provider))
 
     def load_max_output_tokens(self, cli_provider: str | None = None, model: str | None = None) -> int | None:
-        """Load max output tokens from ~/.janito/config.json if it exists.
+        """Load max output tokens from ~/.config/janito/config.json if it exists.
 
         This value is used as the maximum output-token limit (``max_tokens`` /
         ``max_completion_tokens``) for API calls. It is stored per
@@ -135,7 +135,7 @@ class ProviderConfigLoader:
         return None
 
     def load_max_input_tokens(self, cli_provider: str | None = None, model: str | None = None) -> int | None:
-        """Load max input tokens from ~/.janito/config.json if it exists.
+        """Load max input tokens from ~/.config/janito/config.json if it exists.
 
         This value is the maximum input-token (context window) limit used for
         the usage summary display. It is stored per provider/model under the
@@ -294,7 +294,7 @@ class ProviderConfigLoader:
         return None
 
     def load_endpoint(self, cli_provider: str | None = None) -> str | None:
-        """Load custom endpoint URL from ~/.janito/config.json if it exists.
+        """Load custom endpoint URL from ~/.config/janito/config.json if it exists.
 
         This is used for the 'custom' provider or to override provider base URLs.
 
@@ -324,7 +324,7 @@ _loader = ProviderConfigLoader()
 
 
 def load_model_from_config(cli_provider: str | None = None) -> str | None:
-    """Load the model name for the active provider from ~/.janito/config.json.
+    """Load the model name for the active provider from ~/.config/janito/config.json.
 
     The model is stored under a provider-scoped key (``<provider>.model``) so
     that different providers can each have their own default model.
@@ -340,7 +340,7 @@ def load_model_from_config(cli_provider: str | None = None) -> str | None:
 
 
 def load_max_output_tokens(cli_provider: str | None = None, model: str | None = None) -> int | None:
-    """Load max output tokens from ~/.janito/config.json if it exists.
+    """Load max output tokens from ~/.config/janito/config.json if it exists.
 
     This value is used as the maximum output-token limit (``max_tokens`` /
     ``max_completion_tokens``) for API calls. It is stored per provider/model
@@ -360,7 +360,7 @@ def load_max_output_tokens(cli_provider: str | None = None, model: str | None = 
 
 
 def load_max_input_tokens(cli_provider: str | None = None, model: str | None = None) -> int | None:
-    """Load max input tokens from ~/.janito/config.json if it exists.
+    """Load max input tokens from ~/.config/janito/config.json if it exists.
 
     This value is the maximum input-token (context window) limit used for
     the usage summary display. It is stored per provider/model under the
@@ -540,7 +540,7 @@ def resolve_disabled_tools(
 
 
 def load_endpoint_from_config(cli_provider: str | None = None) -> str | None:
-    """Load custom endpoint URL from ~/.janito/config.json if it exists.
+    """Load custom endpoint URL from ~/.config/janito/config.json if it exists.
 
     This is used for the 'custom' provider or to override provider base URLs.
 
@@ -562,7 +562,7 @@ def load_endpoint_from_config(cli_provider: str | None = None) -> str | None:
 def _display_config_path(path: Path) -> str:
     """Render a config file path for display, shortening home to ``~``.
 
-    ``~/.janito/config.json`` is shown as ``~/.janito/config.json`` (the form
+    ``~/.config/janito/config.json`` is shown as ``~/.config/janito/config.json`` (the form
     users write it in) instead of the expanded absolute path.
     """
     try:
@@ -585,7 +585,7 @@ def load_system_prompt_start() -> tuple[str | None, str | None]:
     - ``system-prompt-file`` -> ``(config) <value>`` (the key's value as
       written, e.g. ``(config) ~/base-prompt.md``);
     - ``system-prompt`` -> ``(config) <config-file>:system-prompt`` (e.g.
-      ``(config) ~/.janito/config.json:system-prompt``);
+      ``(config) ~/.config/janito/config.json:system-prompt``);
     - neither key set -> ``(None, None)`` (the built-in base prompt applies).
 
     ``system-prompt-file`` wins when both are set (it is the more specific

@@ -143,7 +143,7 @@ def handle_list_secrets(args) -> int:
 
     Shows the secrets stored in each existing secrets.json along the
     resolution chain: with ``-l`` / ``--local`` both the project-local
-    ``./.janito/secrets.json`` and the global ``~/.janito/secrets.json`` (or
+    ``./.janito/secrets.json`` and the global ``~/.config/janito/secrets.json`` (or
     the ``-c`` override) are listed; otherwise only the base file is shown.
 
     Args:

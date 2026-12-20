@@ -1,5 +1,5 @@
 """
-General configuration module for managing ~/.janito/config.json.
+General configuration module for managing ~/.config/janito/config.json.
 
 This module provides the config-resolution helpers (``load_provider_from_config``,
 ``determine_provider``, ``get_active_provider``, ``resolve_api_type``).  The
@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 
 def load_provider_from_config() -> str | None:
-    """Load provider name from ~/.janito/config.json if it exists.
+    """Load provider name from ~/.config/janito/config.json if it exists.
 
     Returns:
         str: Provider name from config, or None if not found

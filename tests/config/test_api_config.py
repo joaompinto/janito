@@ -36,9 +36,9 @@ from janito.ui.config import UIConfig
 def _isolate_config_dir(monkeypatch, tmp_path):
     """Point the config directory at a temp dir for every test.
 
-    ``build_api_config`` reads the auth store (``~/.janito/auth.json``) and
-    the config store (``~/.janito/config.json``), which live in the real
-    ``~/.janito`` by default. Without this fixture tests would read/write the
+    ``build_api_config`` reads the auth store (``~/.config/janito/auth.json``) and
+    the config store (``~/.config/janito/config.json``), which live in the real
+    ``~/.config/janito`` by default. Without this fixture tests would read/write the
     developer's actual config, making them order- and environment-dependent.
     """
     monkeypatch.setattr(config_dir_mod, "_config_dir", tmp_path)

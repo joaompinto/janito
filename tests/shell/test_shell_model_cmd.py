@@ -2,7 +2,7 @@
 
 A successful ``/model <name>`` switch also persists the selected model to the
 project-local config (``./.janito/config.json``, ``providers.<provider>.model``);
-the global ``~/.janito/config.json`` is never touched from the shell.
+the global ``~/.config/janito/config.json`` is never touched from the shell.
 """
 
 import json

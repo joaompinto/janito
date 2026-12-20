@@ -7,7 +7,7 @@ Based on Agent Skills progressive disclosure pattern:
 3. Read resources - supplementary files when needed
 
 Skills are discovered from multiple search paths:
-- **Home skills** – ``<config_dir>/skills`` (default ``~/.janito/skills``)
+- **Home skills** – ``<config_dir>/skills`` (default ``~/.config/janito/skills``)
 - **Agent skills** – ``.agents/skills`` in the current working directory
 - **Local skills** – ``.janito/skills`` in the current working directory
 

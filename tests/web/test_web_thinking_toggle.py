@@ -3,7 +3,7 @@
 The status bar's "thinking" badge is a runtime on/off button: clicking it
 posts to ``POST /api/config/thinking``, which sets an in-memory override on
 the running server (``WebServerConfig.thinking_override``).  The override is
-NOT persisted to ``~/.janito/config.json`` (like the session-provider
+NOT persisted to ``~/.config/janito/config.json`` (like the session-provider
 override) and is lost on restart; it applies to the very next prompt and
 forces the state in both directions (``false`` disables thinking even for
 providers that reason by default, e.g. DeepSeek/Qwen).

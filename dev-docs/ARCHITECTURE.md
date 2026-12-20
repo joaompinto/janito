@@ -164,7 +164,7 @@ the `janito` console script). Flow:
 3. **Batch config ops** (`--set/--unset/--get/--set-secret/--delete-secret`)
    via `_handle_batch_config`.
 4. **Load plugins** via `janito/plugin_manager.py`: plugins autoloaded from
-   `~/.janito/plugins` (`load_installed_plugins`, unless `--no-plugins`) plus
+   `~/.config/janito/plugins` (`load_installed_plugins`, unless `--no-plugins`) plus
    those requested with `--plugin DIR` (`load_plugins`, repeatable). For each
    plugin, its parent dir is temporarily added to `sys.path`, the package is
    imported, the contract is validated, `on_start` is called, and its tools,
@@ -469,7 +469,7 @@ propagates below it. For the user-visible consequences of the split see
 
 - **`skills_provider.py`** — progressive-disclosure skills: advertise
   (~100 tokens) in the system prompt, load full `SKILL.md` when activated,
-  read resources on demand. Skills are discovered from `~/.janito/skills`,
+  read resources on demand. Skills are discovered from `~/.config/janito/skills`,
   `.agents/skills`, and `.janito/skills` (project-local wins, with
   `.janito/skills` taking precedence
   over `.agents/skills`).
@@ -500,7 +500,7 @@ plugin), validates the contract (`name`, `on_start`, `SYSTEM_PROMPT`,
 tools (`ToolsRegistry.register_plugin_tools`), commands
 (`shell/cmds/registry.register_command`) and system-prompt sections
 (`system_prompt.SYSTEM_PROMPT_MANAGER.add_section`). `load_installed_plugins()`
-autoloads every package directory under `~/.janito/plugins` (installed with
+autoloads every package directory under `~/.config/janito/plugins` (installed with
 `janito --install-plugin <github_url>`); `--no-plugins` skips this autoload
 but still loads `--plugin DIR` requests. Plugin tool registration is
 **not** gated by `--no-tools` (the `--no-tools` flag only disables built-in
@@ -631,7 +631,7 @@ when it is missing; the `/codesearch` shell command maintains it
 
 ## Configuration
 
-Configuration lives in the config dir (default `~/.janito/`, overridable with
+Configuration lives in the config dir (default `~/.config/janito/`, overridable with
 `-c/--config-dir` or local `.janito/` with `--local`):
 
 | Store | File | Contents |

@@ -2,10 +2,10 @@
 // chat page (issue #34).
 //
 // The combo in the topbar lists exactly the providers that have an API key
-// stored in ~/.janito/auth.json (GET /api/config/providers -> api_key_set).
+// stored in ~/.config/janito/auth.json (GET /api/config/providers -> api_key_set).
 // Picking a provider switches it for THIS browser/server session only via
 // POST /api/config/session-provider, which is applied to the running server
-// but never written to ~/.janito/config.json — so the very next prompt uses
+// but never written to ~/.config/janito/config.json — so the very next prompt uses
 // it, yet it does not leak into future CLI/web runs and is lost on restart.
 // (Persisting a default is the Settings drawer's explicit "Set Default".)
 //

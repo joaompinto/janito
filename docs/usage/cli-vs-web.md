@@ -102,7 +102,7 @@ Legend: ✅ available · — not available
 | Provider switcher (session-only override, not persisted) | — | ✅ |
 | Thinking toggle in the status bar (session-only override) | — | ✅ |
 
-> The web Settings drawer persists changes to the same `~/.janito/config.json`
+> The web Settings drawer persists changes to the same `~/.config/janito/config.json`
 > store the CLI reads. Session-only overrides (provider switcher, thinking
 > toggle) are kept in memory and lost on restart.
 
@@ -120,7 +120,7 @@ The shared toolsets are auto-loaded in **both** interfaces: `files`, `system`,
 and `net` (web search / URL fetch / headless browse). Plugins loaded with
 `--plugin DIR` (e.g. `../plugins/janito-gmail-plugin` or
 `../plugins/janito-onedrive-plugin`) or autoloaded
-from `~/.janito/plugins`
+from `~/.config/janito/plugins`
 contribute their tools in both
 interfaces too. Skills and
 MCP tools work everywhere.

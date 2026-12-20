@@ -1,5 +1,5 @@
 """
-Config storage: read/write primitives for ``~/.janito/config.json``.
+Config storage: read/write primitives for ``~/.config/janito/config.json``.
 
 Provides :class:`ConfigStore` (load/save/get/set/unset with provider- and
 model-scoped key handling) plus the module-level delegating functions
@@ -26,7 +26,7 @@ def get_config_path() -> Path:
     """Get the path to the config.json file (the write target).
 
     Returns:
-        Path: Path to <config-dir>/config.json (defaults to ~/.janito/config.json)
+        Path: Path to <config-dir>/config.json (defaults to ~/.config/janito/config.json)
     """
     return get_config_dir() / "config.json"
 
@@ -35,7 +35,7 @@ def get_config_paths() -> list[Path]:
     """Get all config.json paths used for resolution, in priority order.
 
     The project-local path (``./.janito/config.json``) always comes first,
-    followed by the base path (``~/.janito/config.json`` or the ``-c`` /
+    followed by the base path (``~/.config/janito/config.json`` or the ``-c`` /
     ``--config-dir`` override). Reads merge local over base in any case;
     ``-l`` / ``--local`` only selects the write target.
 
@@ -88,7 +88,7 @@ def _load_config_file(config_path: Path) -> dict[str, Any]:
 
 
 class ConfigStore:
-    """Read/write primitives for ``~/.janito/config.json``.
+    """Read/write primitives for ``~/.config/janito/config.json``.
 
     The store centralizes the four config operations (``load``, ``save``,
     ``get``, ``set``/``unset``) plus the provider/model-scoped key handling
@@ -101,7 +101,7 @@ class ConfigStore:
         """Load the entire config, merged across the resolution chain.
 
         The project-local config.json (``./.janito``) is always deep-merged
-        over the base one (``~/.janito`` or the ``-c`` override) so local
+        over the base one (``~/.config/janito`` or the ``-c`` override) so local
         values take precedence. ``-l`` / ``--local`` only selects the write
         target.
 
@@ -427,7 +427,7 @@ def load_config() -> dict[str, Any]:
     """Load the entire config.json file (merged across the resolution chain).
 
     The project-local config.json (``./.janito``) is always deep-merged over
-    the base one (``~/.janito`` or the ``-c`` override) so local values take
+    the base one (``~/.config/janito`` or the ``-c`` override) so local values take
     precedence. ``-l`` / ``--local`` only selects the write target.
 
     Returns:

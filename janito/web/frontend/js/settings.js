@@ -255,7 +255,7 @@ function settingsComponent() {
         },
 
         // Stage the selected provider as the new default.  Nothing is
-        // written to ~/.janito/config.json here — the Save button persists
+        // written to ~/.config/janito/config.json here — the Save button persists
         // it (POST /api/config/default-provider) and re-baselines the
         // drawer, so the next prompt uses it — no restart needed.
         setDefaultProvider() {
@@ -304,7 +304,7 @@ function settingsComponent() {
         },
 
         // Stage the typed key for the selected provider.  Nothing is written
-        // to ~/.janito/auth.json here — the Save button persists it
+        // to ~/.config/janito/auth.json here — the Save button persists it
         // (POST /api/config/api-key) and re-baselines the drawer.
         saveApiKey() {
             const key = this.keyInput.trim();

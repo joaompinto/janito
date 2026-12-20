@@ -2,7 +2,7 @@
 
 The Settings drawer (``janito/web/frontend/js/settings.js``) saves the model
 via ``PATCH /api/config`` with the provider the field describes (the combo's
-selection).  Models are stored *per provider* in ``~/.janito/config.json``
+selection).  Models are stored *per provider* in ``~/.config/janito/config.json``
 under ``providers.<name>.model`` — mirroring the CLI's ``--set model=<name>``
 — so the endpoint must write the value to disk (previously it only updated
 the running server in memory and the change was lost on restart) and scope it

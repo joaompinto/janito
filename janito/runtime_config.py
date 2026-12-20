@@ -2,7 +2,7 @@
 
 Hosts :func:`resolve_runtime_config`, the single place that resolves the
 runtime ``(base_url, api_key, model)`` triple from the auth store
-(``~/.janito/auth.json``) and the config file (``~/.janito/config.json``)
+(``~/.config/janito/auth.json``) and the config file (``~/.config/janito/config.json``)
 without relying on ``OPENAI_*`` environment variables.
 
 This is a **config-layer** module: it reads the auth/config stores and the
