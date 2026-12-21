@@ -7,10 +7,16 @@ from threading import Event, Lock
 
 
 class TurnInput:
-    """Accept steering until the final boundary, then route input to FIFO."""
+    """Accept steering until the final boundary, then route input to FIFO.
 
-    def __init__(self):
+    With ``steering_enabled=False`` busy submissions never enter the
+    steering inbox: they are routed to the FIFO follow-up queue instead,
+    restoring the pre-steering single-prompt behavior.
+    """
+
+    def __init__(self, *, steering_enabled=True):
         self.cancel_event = Event()
+        self.steering_enabled = steering_enabled
         self._lock = Lock()
         self._steering = deque()
         self._queued = deque()
@@ -36,7 +42,7 @@ class TurnInput:
                 self._question = None
                 self._answered.set()
                 return "answer"
-            if mode == "steer" and self._working:
+            if mode == "steer" and self._working and self.steering_enabled:
                 self._steering.append(content)
                 return "steer"
             self._queued.append(content)

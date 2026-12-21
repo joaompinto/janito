@@ -105,6 +105,55 @@ def test_final_boundary_routes_late_steering_to_queue_and_scope_restores():
     assert control.take_queued() == ["late steer"]
 
 
+def test_disabled_steering_keeps_the_turn_single_prompt(monkeypatch):
+    client = client_for(monkeypatch, "Completions")
+    control = TurnInput(steering_enabled=False)
+    requests = []
+
+    def stream(_client, call_kwargs, _tools, state, **_kwargs):
+        requests.append(copy.deepcopy(call_kwargs))
+        control.submit("change direction")
+        return f"answer {len(requests)}", None, [], None, None
+
+    monkeypatch.setattr(client, "_run_stream_round", stream)
+    with turn_input_scope(control):
+        client.run_turn("original", previous_messages=[])
+    # No mid-turn injection: one model request, input queued as a follow-up.
+    assert len(requests) == 1
+    assert control.take_queued() == ["change direction"]
+
+
+def test_disabled_steering_routes_busy_input_to_fifo_queue():
+    control = TurnInput(steering_enabled=False)
+    assert control.submit("busy steer") == "queue"
+    assert control.submit("explicit steer", "steer") == "queue"
+    assert control.submit("explicit queue", "queue") == "queue"
+    assert control.counts() == (0, 3)
+    assert control.take_steering(final=True) == []
+    assert control.take_queued() == ["busy steer", "explicit steer", "explicit queue"]
+
+
+def test_disabled_steering_still_answers_tool_questions():
+    control = TurnInput(steering_enabled=False)
+    import threading
+
+    answers = []
+    ready = threading.Event()
+
+    def ask():
+        answers.append(control.ask("Which option?", on_question=lambda _: ready.set()))
+
+    thread = threading.Thread(target=ask)
+    thread.start()
+    assert ready.wait(3)
+    try:
+        assert control.submit("option A") == "answer"
+    finally:
+        thread.join(timeout=3)
+    assert answers == ["option A"]
+    assert control.counts() == (0, 0)
+
+
 def test_cancel_clears_both_inboxes_and_rejects_new_input():
     control = TurnInput()
     control.submit("steer")

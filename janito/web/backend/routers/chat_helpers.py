@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from janito.config_loaders import load_steering_enabled
 from janito.conversation_utils import rollback_to_last_turn
 from janito.tooling.prompting import set_prompt_handler
 
@@ -45,6 +46,7 @@ async def _send_session_greeting(websocket: WebSocket) -> None:
             "restricted_tools": restricted_tools,
             "skipped_tools": len(skipped_tools),
             "skipped": skipped_tools,
+            "steering_enabled": load_steering_enabled(),
         }
     )
 
@@ -100,7 +102,11 @@ async def _await_cancel(
         if msg.get("type") == "prompt":
             content = (msg.get("content") or "").strip()
             if content:
-                if msg.get("mode") == "steer" and steering_prompts is not None:
+                if (
+                    msg.get("mode") == "steer"
+                    and steering_prompts is not None
+                    and load_steering_enabled()
+                ):
                     steering_prompts.append(content)
                 else:
                     pending_prompts.append(content)

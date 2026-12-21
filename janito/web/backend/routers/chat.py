@@ -12,7 +12,7 @@ import logging
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
-from janito.config_loaders import load_model_from_config
+from janito.config_loaders import load_model_from_config, load_steering_enabled
 from janito.providers.registry import get_provider
 
 from ..agent.loop import stream_prompt
@@ -242,8 +242,14 @@ async def _dispatch_client_message(
     pending_prompts: list[str] = []
     # A busy submission may reach the server just after the previous turn
     # finished. It still needs an acknowledgement to start its browser row.
+    # With steering disabled a busy "steer" is routed to the FIFO follow-up
+    # queue (see _await_cancel), so acknowledge it as "queue" to keep the
+    # client's pending row consistent with the server's routing.
     if msg.get("mode") in {"steer", "queue"}:
-        await websocket.send_json(PromptStartedEvent(content=content, mode=msg["mode"]).to_dict())
+        mode = msg["mode"]
+        if mode == "steer" and not load_steering_enabled():
+            mode = "queue"
+        await websocket.send_json(PromptStartedEvent(content=content, mode=mode).to_dict())
     await _process_prompt(
         session,
         websocket,

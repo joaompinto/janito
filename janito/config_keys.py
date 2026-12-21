@@ -35,7 +35,7 @@ LIST_VALUED_KEYS = {"disabled-tools"}
 INT_VALUED_KEYS = {"max-input-tokens", "max-output-tokens"}
 
 # Config keys whose values should be coerced to bool when set via CLI.
-BOOL_VALUED_KEYS = {"stateless-mode", "used-files"}
+BOOL_VALUED_KEYS = {"stateless-mode", "used-files", "steering"}
 
 
 def split_model_scoped_key(key: str) -> tuple[str, str, str] | None:

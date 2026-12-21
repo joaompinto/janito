@@ -236,7 +236,13 @@ window.ChatEventsMixin = {
                 skipped: event.skipped_tools || 0,
                 skippedList: event.skipped || {},
             };
-            if (isActive) this.toolsSummary = store.toolsSummary;
+            // Server `steering` config flag: false = busy input queues a
+            // follow-up instead of steering (pre-steering behavior).
+            store.steeringEnabled = event.steering_enabled !== false;
+            if (isActive) {
+                this.toolsSummary = store.toolsSummary;
+                this.steeringEnabled = store.steeringEnabled;
+            }
             return;
         }
 

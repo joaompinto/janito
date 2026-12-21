@@ -67,6 +67,7 @@ function chatComponent() {
         toolsDialogError: null,
         _followBottom: true,     // auto-follow the scroll bottom? false = user "locked" the scroll
         _scrollThreshold: 80,    // px tolerance for "at the bottom" (avoids scrollbar jitter)
+        steeringEnabled: true,   // server 'steering' config flag (session_start); false = queue-only
 
         // ---- Per-session persistent state (reactive) ----
         _sessions: {},           // id -> store (see header comment)
@@ -114,6 +115,7 @@ function chatComponent() {
                     connection: 'disconnected',
                     current: null,
                     toolsSummary: null, // { active, skipped, skippedList } from session_start
+                    steeringEnabled: true, // server flag; false routes busy input to the queue
                     title: null,         // session title
                     loaded: false,     // history fetched from the server yet?
                     loading: false,    // a history fetch is in flight
@@ -148,6 +150,7 @@ function chatComponent() {
             this.connection = store.connection;
             this._current = store.current;
             this.toolsSummary = store.toolsSummary;
+            this.steeringEnabled = store.steeringEnabled;
             const existingUserMessages = store.messages.filter(m => m.role === 'user');
             window.dispatchEvent(new CustomEvent('janito-session-lock', {
                 detail: { sessionId: id, locked: existingUserMessages.length > 0 },
@@ -251,6 +254,10 @@ function chatComponent() {
         sendPrompt(mode = 'steer') {
             const content = this.input.trim();
             if (!content) return;
+
+            // With steering disabled (server `steering` flag), busy input is
+            // queued as a separate follow-up instead of steering mid-turn.
+            if (mode === 'steer' && !this.steeringEnabled) mode = 'queue';
 
             const id = this.sessionId;
             if (!id) {

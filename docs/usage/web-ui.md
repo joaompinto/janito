@@ -220,6 +220,12 @@ The server prints the URL it's listening on, then opens your default browser
   **Queue — Ctrl+Enter**, without a separate help block. Only **Send** is shown
   when idle; while the agent is working, **Steer** replaces Send and **Queue**
   appears beside it.
+- **Disabling steering** — `janito --set steering=False` restores the previous
+  single-prompt behavior: while a response is running, Enter (and the primary
+  button, relabeled **Queue**) queues a separate follow-up instead of steering,
+  and the separate Queue button is hidden. The server also routes
+  `"mode": "steer"` WebSocket frames to the follow-up queue.
+  See [Configuration — Steering](../configuration/index.md#steering-steering).
 
 ## Long conversations and context limits
 
@@ -380,7 +386,10 @@ to steer the next model step, or use `"mode": "queue"` for a separate follow-up.
 The server emits `{"type": "prompt_started", "mode": "steer"|"queue", "content": "..."}`
 when the instruction enters the conversation. A queued turn starts only after
 the preceding `done` event. A steering instruction is part of the active turn,
-so cancellation rolls it back together with that turn.
+so cancellation rolls it back together with that turn. When the `steering`
+config key is disabled, `"mode": "steer"` frames are routed to the follow-up
+queue and acknowledged as `"mode": "queue"`; the `session_start` greeting
+carries `"steering_enabled": true|false` so clients can adapt their composer.
 
 ---
 

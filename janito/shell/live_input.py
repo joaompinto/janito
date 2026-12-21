@@ -10,6 +10,7 @@ from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.keys import Keys
 from prompt_toolkit.patch_stdout import patch_stdout
 
+from ..config_loaders import load_steering_enabled
 from ..llm_clients.turn_input import TurnInput, turn_input_scope
 from ..tooling.prompting import get_prompt_handler, set_prompt_handler
 
@@ -23,7 +24,7 @@ class BusyComposer:
 
     def __init__(self, shell):
         self.shell = shell
-        self.control = TurnInput()
+        self.control = TurnInput(steering_enabled=load_steering_enabled())
         self._ready = threading.Event()
         self._error = None
         self._stack = ExitStack()
@@ -67,8 +68,10 @@ class BusyComposer:
             text = " Stopping · waiting for current work to stop safely "
         elif self.control.question is not None:
             text = " Enter: answer the tool's question · Ctrl+C: stop "
-        else:
+        elif self.control.steering_enabled:
             text = f" Enter: Steer · Ctrl+Enter / Alt+Enter: Queue · Ctrl+C: stop | {steer} steering, {queued} queued "
+        else:
+            text = f" Enter: Queue after this turn · Ctrl+C: stop | {queued} queued "
         return [("class:bottom-toolbar", text)]
 
     def _ask(self, question):

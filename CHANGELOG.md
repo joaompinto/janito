@@ -11,6 +11,12 @@ Changes since `v4.57.0` (2026-12-14).
 
 ### Added
 
+- New flat `steering` config key (default `true`). `janito --set steering=False`
+  disables mid-turn steering in both the terminal and the web chat, restoring
+  the previous single-prompt behavior: busy submissions are queued as separate
+  follow-up turns. Composer labels/shortcuts adapt (Queue instead of Steer),
+  the web `session_start` greeting reports `steering_enabled`, and busy
+  `mode=steer` WebSocket frames are routed to the follow-up queue.
 - Web chat: Enter steers an active response at the next safe model step;
   Ctrl/Cmd+Enter queues a follow-up after the response. The composer includes
   Steer/Queue buttons with shortcut badges and a per-conversation pending-message list.

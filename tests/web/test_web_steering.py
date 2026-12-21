@@ -229,3 +229,68 @@ def test_agent_error_rolls_back_and_does_not_execute_pending_messages():
         sessions.persist.assert_called_once_with(session)
 
     asyncio.run(run())
+
+
+def test_disabled_steering_routes_busy_steer_frames_to_the_fifo_queue(monkeypatch, tmp_path):
+    import janito.config_dir as config_dir_mod
+
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "config.json").write_text('{"steering": false}')
+    monkeypatch.setattr(config_dir_mod, "_config_dir", config_dir)
+    monkeypatch.chdir(tmp_path)
+
+    async def run():
+        frames = [
+            {"type": "prompt", "mode": "steer", "content": "adjust"},
+            {"type": "prompt", "mode": "queue", "content": "later"},
+            {"type": "cancel"},
+        ]
+        ws = SimpleNamespace(receive_text=AsyncMock(side_effect=[json.dumps(f) for f in frames]))
+        pending, steering = [], []
+        assert await chat_helpers._await_cancel(ws, pending, None, steering) is True
+        assert steering == []
+        assert pending == ["adjust", "later"]
+
+    asyncio.run(run())
+
+
+def test_disabled_steering_acknowledges_late_busy_steer_as_queue(monkeypatch, tmp_path):
+    import janito.config_dir as config_dir_mod
+
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "config.json").write_text('{"steering": false}')
+    monkeypatch.setattr(config_dir_mod, "_config_dir", config_dir)
+    monkeypatch.chdir(tmp_path)
+
+    process = AsyncMock()
+    monkeypatch.setattr(chat, "_process_prompt", process)
+    ws = SimpleNamespace(send_json=AsyncMock())
+    session = ConversationSession(session_id="s1")
+    asyncio.run(
+        chat._dispatch_client_message(
+            ws, session, "s1", Mock(), WebServerConfig(), Mock(),
+            {"type": "prompt", "content": "late", "mode": "steer"},
+        )
+    )
+    assert process.await_count == 1
+    assert ws.send_json.await_args.args[0] == {"type": "prompt_started", "content": "late", "mode": "queue"}
+
+
+def test_session_greeting_reports_the_steering_flag(monkeypatch, tmp_path):
+    import janito.config_dir as config_dir_mod
+
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    monkeypatch.setattr(config_dir_mod, "_config_dir", config_dir)
+    monkeypatch.chdir(tmp_path)
+
+    async def greeting():
+        ws = SimpleNamespace(send_json=AsyncMock())
+        await chat_helpers._send_session_greeting(ws)
+        return ws.send_json.await_args.args[0]
+
+    assert asyncio.run(greeting())["steering_enabled"] is True
+    (config_dir / "config.json").write_text('{"steering": false}')
+    assert asyncio.run(greeting())["steering_enabled"] is False

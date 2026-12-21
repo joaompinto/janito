@@ -608,6 +608,11 @@ interactive-shell command.
   browser message rows; a per-session UI turn boundary makes cancellation
   roll back all steering rows with the active turn. Cancel/errors clear both
   inboxes; pending entries are connection-local, not persisted drafts.
+  The flat `steering` config key (default on) gates steering in both
+  surfaces: `TurnInput` (terminal) and the WebSocket reader (web) route busy
+  submissions to the FIFO queue when it is disabled, restoring the
+  pre-steering single-prompt behavior; the `session_start` greeting carries
+  `steering_enabled` so the web composer can relabel its actions.
 
 ---
 

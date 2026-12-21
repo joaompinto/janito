@@ -56,6 +56,7 @@ keys per provider **and** model (see the note below and
 | `stateless-mode` | per provider/model | Whether the Responses API keeps conversation state server-side | model built-in default |
 | `disabled-tools` | per provider/model | External tools hidden from the model (e.g. `WebSearch` when native server-side search exists; comma-separated or JSON list) | derived default (`WebSearch` for native-search models) |
 | `used-files` | flat | Whether the end-of-turn `Used files` report is printed by the CLI/shell | `false` |
+| `steering` | flat | Whether busy submissions steer the active turn (`false` queues them as follow-ups instead) | `true` |
 | `role` | flat | Role in the built-in system prompt; overridden by `-R/--role` | `software developer` |
 | `system-prompt` | flat | Literal text used as the system prompt's `start` section | built-in base prompt |
 | `system-prompt-file` | flat | Path to a file whose content becomes the `start` section (`~` is expanded, relative paths resolve against the working directory); wins over `system-prompt` when both are set | unset |
@@ -192,6 +193,24 @@ the end of every turn (interactive shell, one-shot prompts, `/ask`). The
 observer, so it records the accounting row without rendering the used-files
 report or the usage summary. The tracking itself always runs — the flag only
 controls whether the report is displayed.
+
+### Steering (`steering`)
+
+```bash
+janito --set steering=False   # restore the single-prompt behavior
+janito --unset steering       # back to the default (on)
+```
+
+By default, text submitted while the agent is working **steers** the active
+turn: it is added as model input at the next safe model/tool boundary (see
+[Interactive mode](../usage/interactive-mode.md#steering-and-queued-follow-ups)
+and [Web UI](../usage/web-ui.md)). Setting the flat `steering` key to `False`
+disables steering everywhere and restores the previous single-prompt
+behavior: busy submissions (Enter in the terminal, Enter/Queue in the web
+chat, `mode=steer` WebSocket frames) are queued as separate follow-up turns
+that run in submission order after the current turn completes. The composer
+labels and shortcuts adapt: the terminal toolbar and the web button show
+**Queue** instead of **Steer**. Tool questions and cancellation are unaffected.
 
 ## Configuration Priority
 

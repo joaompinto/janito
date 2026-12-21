@@ -653,6 +653,31 @@ def load_used_files_enabled() -> bool:
     return bool(value)
 
 
+def load_steering_enabled() -> bool:
+    """Load the flat ``steering`` config flag (default ``True``).
+
+    When ``True`` (the default) busy submissions steer the active turn at
+    the next safe model/tool boundary.  Setting it to ``False``
+    (``janito --set steering=False``) restores the pre-steering single-prompt
+    behavior: submissions made while the agent is working are queued as
+    separate follow-up turns instead of being injected mid-turn.  String
+    forms written by hand (``"true"``/``"false"``/``"1"``/``"0"``/``"yes"``/
+    ``"no"``/``"on"``/``"off"`` in any case) are tolerated, mirroring
+    :func:`load_used_files_enabled`.
+
+    Returns:
+        bool: ``False`` only when explicitly disabled, ``True`` otherwise.
+    """
+    from .config_store import get_config_value
+
+    value = get_config_value("steering")
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes", "on")
+    return bool(value)
+
+
 def load_privileges_from_config() -> Privileges | None:
     """Load the configured default privileges (``--set privileges=rwx``).
 

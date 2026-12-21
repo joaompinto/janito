@@ -286,6 +286,42 @@ if pytest is not None:
         config_path.write_text(json.dumps({"used-files": 1}))
         assert load_used_files_enabled() is True
 
+    # ---- flat steering flag -----------------------------------------------
+
+    def test_load_steering_enabled_defaults_to_true(monkeypatch, tmp_path):
+        _use_temp_config(monkeypatch, tmp_path)
+        from janito.config_loaders import load_steering_enabled
+
+        assert load_steering_enabled() is True
+
+    def test_load_steering_enabled_coerced_via_set(monkeypatch, tmp_path):
+        _use_temp_config(monkeypatch, tmp_path)
+        from janito.config_loaders import load_steering_enabled
+
+        # --set steering=False stores a real boolean (BOOL_VALUED_KEYS).
+        key, value = set_config_from_cli("steering=False")
+        assert key == "steering"
+        assert value is False
+        assert load_steering_enabled() is False
+
+        key, value = set_config_from_cli("steering=on")
+        assert value is True
+        assert load_steering_enabled() is True
+
+    def test_load_steering_enabled_string_tolerance(monkeypatch, tmp_path):
+        config_path = _use_temp_config(monkeypatch, tmp_path)
+        from janito.config_loaders import load_steering_enabled
+
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(json.dumps({"steering": "FALSE"}))
+        assert load_steering_enabled() is False
+        config_path.write_text(json.dumps({"steering": "off"}))
+        assert load_steering_enabled() is False
+        config_path.write_text(json.dumps({"steering": "true"}))
+        assert load_steering_enabled() is True
+        config_path.write_text(json.dumps({"steering": 0}))
+        assert load_steering_enabled() is False
+
     # ---- flat privileges key (issue #89) ----------------------------------
 
     def test_set_privileges_canonicalized(monkeypatch, tmp_path):

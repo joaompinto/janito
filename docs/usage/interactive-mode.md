@@ -128,6 +128,12 @@ instead of submitting steering. **Ctrl+C** stops the turn and rolls back its
 conversation rows; a running tool may need to finish before cancellation
 is observed. Rollback cannot undo tool side effects.
 
+**Disabling steering:** run `janito --set steering=False` to restore the
+previous single-prompt behavior. Enter while working then queues a separate
+follow-up turn (like Ctrl+Enter) instead of steering, and the toolbar shows
+`Enter: Queue after this turn`. `janito --unset steering` re-enables steering.
+See [Configuration — Steering](../configuration/index.md#steering-steering).
+
 ## Chat Commands
 
 Additional slash commands available in the terminal shell:

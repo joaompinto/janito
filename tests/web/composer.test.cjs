@@ -45,10 +45,17 @@ test('the composer shows Send when idle and Steer plus Queue in every busy state
     for (const status of ['idle', 'waiting', 'streaming', 'tool_running']) {
         comp._setStatus(store, status);
         comp.status = status;
-        const context = vm.createContext({ status: comp.status });
+        const context = vm.createContext({ status: comp.status, steeringEnabled: true });
         const busy = status !== 'idle';
         assert.equal(vm.runInContext(queueCondition, context), busy);
         assert.equal(vm.runInContext(primaryLabel, context), busy ? 'Steer' : 'Send');
+    }
+    // Steering disabled: the primary busy action becomes Queue and the
+    // separate Queue button is hidden in every state.
+    for (const status of ['idle', 'waiting', 'streaming', 'tool_running']) {
+        const context = vm.createContext({ status, steeringEnabled: false });
+        assert.equal(vm.runInContext(queueCondition, context), false);
+        assert.equal(vm.runInContext(primaryLabel, context), status === 'idle' ? 'Send' : 'Queue');
     }
 });
 
@@ -189,4 +196,42 @@ test('steering before any output does not leave empty assistant bubbles', () => 
     comp._handleEvent({ type: 'prompt_started', mode: 'steer', content: 'two' }, store);
     assert.equal(store.messages.length, 4);
     assert.equal(store.messages.filter(m => m.role === 'assistant').length, 1);
+});
+
+test('session_start projects the steering flag and disabled steering queues busy Enter', () => {
+    const { comp, store, sent } = component();
+    comp.input = 'original';
+    comp.sendPrompt();
+    comp._setStatus(store, 'streaming');
+    comp.status = 'streaming';
+    comp._handleEvent({ type: 'session_start', steering_enabled: false }, store);
+    assert.equal(comp.steeringEnabled, false);
+    assert.equal(store.steeringEnabled, false);
+    comp.input = 'follow-up';
+    comp.sendPrompt(); // Enter defaults to 'steer' but must be routed to queue
+    assert.equal(sent.at(-1).mode, 'queue');
+    assert.equal(comp.pendingMessages()[0].mode, 'queue');
+    // Idle sends are unaffected by the flag.
+    comp._handleEvent({ type: 'done' }, store);
+    comp._setStatus(store, 'idle');
+    comp.status = 'idle';
+    comp.input = 'next turn';
+    comp.sendPrompt();
+    assert.equal(sent.at(-1).mode, 'send');
+});
+
+test('the steering flag defaults to enabled and follows the active session on tab switch', () => {
+    const { comp, store } = component();
+    // Avoid real sockets/history fetches during tab switches.
+    comp._createSocket = () => {};
+    comp._loadHistory = async () => {};
+    assert.equal(comp.steeringEnabled, true);
+    comp._handleEvent({ type: 'session_start' }, store); // older server: no flag
+    assert.equal(store.steeringEnabled, true);
+    comp._handleEvent({ type: 'session_start', steering_enabled: false }, store);
+    comp._store('background');
+    comp.openSession('background');
+    assert.equal(comp.steeringEnabled, true);
+    comp.openSession('active');
+    assert.equal(comp.steeringEnabled, false);
 });

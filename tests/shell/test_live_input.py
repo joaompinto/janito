@@ -44,6 +44,37 @@ def test_busy_keys_route_to_correct_inbox_and_restore_input(key, mode):
     assert get_prompt_handler() is previous_handler
 
 
+def test_disabled_steering_composer_queues_enter_and_reports_queue_only_toolbar(monkeypatch, tmp_path):
+    import janito.config_dir as config_dir_mod
+
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "config.json").write_text('{"steering": false}')
+    monkeypatch.setattr(config_dir_mod, "_config_dir", config_dir)
+    monkeypatch.chdir(tmp_path)
+    with create_pipe_input() as pipe, create_app_session(input=pipe, output=DummyOutput()):
+        shell = InteractiveShell(model="test", no_history=True, commands=[])
+        composer = BusyComposer(shell)
+        assert composer.control.steering_enabled is False
+        accepted = threading.Event()
+        submit = composer.control.submit
+
+        def record(content, mode):
+            result = submit(content, mode)
+            accepted.set()
+            return result
+
+        composer.control.submit = record
+        with composer as control:
+            pipe.send_text("follow up\r")
+            assert accepted.wait(3)
+            assert control.counts() == (0, 1)
+            toolbar_text = "".join(part for _, part in composer._toolbar())
+            assert "steer" not in toolbar_text.lower()
+            assert control.take_queued() == ["follow up"]
+        assert not composer._thread.is_alive()
+
+
 def test_empty_input_does_not_submit():
     composer = BusyComposer.__new__(BusyComposer)
     from janito.llm_clients.turn_input import TurnInput

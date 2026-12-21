@@ -44,5 +44,8 @@ def test_primary_action_is_always_available_and_queue_is_busy_only():
     markup.feed(make_environment().get_template("partials/input_area.html").render())
     assert markup.actions == {
         "steer": {"conditions": ["sessionId"], "keys": ["Enter"]},
-        "queue": {"conditions": ["sessionId", "status !== 'idle'"], "keys": ["Ctrl+Enter"]},
+        "queue": {
+            "conditions": ["sessionId", "status !== 'idle' && steeringEnabled"],
+            "keys": ["Ctrl+Enter"],
+        },
     }
