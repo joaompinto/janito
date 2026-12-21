@@ -125,6 +125,13 @@ Covered surfaces:
   queue a follow-up and steer while `AskUser` holds a turn open, then close
   the WebSocket. Check that reconnect preserves the draft, discards pending
   submissions and permits a retry. Verify the model request and saved session.
+- **Steer and Queue in both interfaces:** while a tool is running, queue two
+  follow-ups and then steer. The terminal sends Ctrl+Enter and Enter; Chromium
+  exercises the Queue and Steer buttons and Ctrl+Enter. After the tool returns,
+  compare all four model requests with the saved transcript. The steering
+  instruction must follow the tool result in the original turn, and each
+  follow-up must start a separate turn in submission order. Check the terminal
+  snapshot's turn offsets and the browser's WebSocket events for those boundaries.
 - **ACP (`--acp` subprocess):** `initialize` → `session/new` →
   `session/prompt` over stdio JSON-RPC, including a tool call and the
   unknown-session error.
@@ -143,7 +150,7 @@ suite.
 ### Running the end-to-end tests locally
 
 CI runs on pull requests and pushes to `main`. The POSIX terminal tests run
-on each Python version; the Python 3.12 job also runs the browser scenario.
+on each Python version; the Python 3.12 job also runs the browser scenarios.
 To run the same scenarios from any checkout, use Node.js 20+ and a local
 Chrome or Chromium executable:
 
@@ -153,7 +160,7 @@ npm ci --prefix tests/e2e/browser --ignore-scripts
 JANITO_E2E_BROWSER=/path/to/chromium uv run --no-sync pytest tests/e2e/ -q
 ```
 
-The browser scenario skips when `JANITO_E2E_BROWSER` is unset. Setting it
+The browser scenarios skip when `JANITO_E2E_BROWSER` is unset. Setting it
 requires a working browser and the locked Playwright dependency. The tests
 use temporary profiles, workspaces and provider credentials.
 

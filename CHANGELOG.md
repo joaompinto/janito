@@ -11,8 +11,9 @@ Changes since `v4.58.0` (2026-12-22).
 
 ### Added
 
-- End-to-end tests exercise terminal cancellation, session resume after
-  configuration migration, and web chat recovery in headless Chrome.
+- End-to-end tests verify Steer and Queue through completion in the terminal
+  and headless Chrome. They also exercise terminal cancellation, session
+  resume after configuration migration, and web chat recovery.
 
 ### Fixed
 

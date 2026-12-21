@@ -11,6 +11,7 @@ import time
 from contextlib import contextmanager
 
 import pytest
+from e2e_harness import assert_steered_history
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="Requires a POSIX pseudo-terminal")
 
@@ -96,10 +97,9 @@ def test_dumb_terminal_resumes_home_session_after_migration(e2e, fake_llm):
     fake_llm.assert_exhausted()
 
 
-def test_ctrl_c_skips_next_tool_in_batch(e2e, fake_llm):
-    e2e.configure_fake_provider()
-    # Hold a real tool at a known point until the composer handles Ctrl+C.
-    # The next tool would leave a file if cancellation were ignored.
+@contextmanager
+def blocking_tool():
+    """Keep RunPythonCode active until the test has submitted all keystrokes."""
     with socket.create_server(("127.0.0.1", 0)) as gate:
         gate.settimeout(30)
         code = (
@@ -107,6 +107,42 @@ def test_ctrl_c_skips_next_tool_in_batch(e2e, fake_llm):
             f"with socket.create_connection({gate.getsockname()!r}, timeout=20) as s:\n"
             "    s.recv(1)\n"
         )
+        yield gate, code
+
+
+def test_steer_during_tool_then_run_queued_turns(e2e, fake_llm):
+    e2e.configure_fake_provider()
+    with blocking_tool() as (gate, code):
+        fake_llm.script_tool_call("RunPythonCode", {"code": code})
+        for answer in ("adjusted", "first answer", "second answer"):
+            fake_llm.script_text(answer)
+        with interactive(e2e, "xterm-256color", "-c", str(e2e.config_dir), "-x") as shell:
+            shell.send(b"original\r")
+            shell.expect(b"Working >")
+            conn, _ = gate.accept()
+            with conn:
+                # Queue twice with Ctrl+Enter, then steer with Enter. Wait for
+                # the composer's acknowledgement before the tool can finish.
+                shell.send(b"first followup\x1b[13;5usecond followup\x1b[13;5uadjust\r")
+                shell.expect(b"next model step: adjust", timeout=10)
+                assert len(fake_llm.requests) == 1
+                conn.sendall(b"x")
+            shell.expect(b"second answer")
+            shell.expect(b"fake-model #")
+
+    state = json.loads((e2e.workspace / ".janito/session.json").read_text(encoding="utf-8"))
+    history = state["messages_history"]
+    assert_steered_history(fake_llm, history)
+    # Steering belongs to the original turn; only the two queued prompts
+    # start new turns that can be rewound independently.
+    assert [history[i]["content"] for i in state["history_turns"]] == [
+        "original", "first followup", "second followup",
+    ]
+
+
+def test_ctrl_c_skips_next_tool_in_batch(e2e, fake_llm):
+    e2e.configure_fake_provider()
+    with blocking_tool() as (gate, code):
         fake_llm.script({"kind": "tool_calls", "calls": [
             {"id": "call_1", "name": "RunPythonCode", "arguments": {"code": code}},
             {"id": "call_2", "name": "CreateFile", "arguments": {"filepath": "unexpected.txt", "content": "oops"}},
