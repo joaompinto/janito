@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Changes since `v4.58.0` (2026-12-22).
 
+### Added
+
+- End-to-end tests exercise terminal cancellation, session resume after
+  configuration migration, and web chat recovery in headless Chrome.
+
 ### Fixed
 
 - Configuration migration keeps workspace history in `~/.janito` and preserves

@@ -5,6 +5,7 @@ moonshot_env.txt
 
 # Janito per-project workspace (runtime state)
 .janito/
+tests/e2e/browser/node_modules/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

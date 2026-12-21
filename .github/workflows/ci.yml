@@ -41,6 +41,12 @@ jobs:
         run: uv python install ${{ matrix.python-version }}
       - name: Install dependencies (locked)
         run: uv sync --frozen --extra web --group dev --python ${{ matrix.python-version }}
+      - name: Set up browser tests with the runner's Chrome
+        if: matrix.python-version == '3.12'
+        run: |
+          npm ci --prefix tests/e2e/browser --ignore-scripts --no-audit --no-fund
+          chrome="$(command -v google-chrome)"
+          echo "JANITO_E2E_BROWSER=$chrome" >> "$GITHUB_ENV"
       - name: Lint (ruff, once)
         if: matrix.python-version == '3.12'
         run: uv run ruff check janito tests

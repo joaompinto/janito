@@ -113,9 +113,18 @@ Covered surfaces:
   full privileges with a warning), provider 401 handling, missing-config
   fail-fast, `-C` misuse, and the `--set`/`--get`/`--set-api-key`/
   `--show-config`/`--version` commands.
+- **Interactive CLI (POSIX pseudo-terminal):** send Ctrl+C while a real
+  `RunPythonCode` tool is waiting on a loopback socket. Check that the next
+  tool in the batch never writes its file and the next prompt starts clean.
+  Run a `TERM=dumb` session, migrate a temporary home's linked configuration,
+  then restart with `-C` and check the earlier exchange reaches the model.
 - **Web (`--web` subprocess):** `/health`, page serving, vendored assets,
   a full WebSocket chat round-trip that executes a tool on disk, and the
   `JANITO_WEB_TOKEN` login flow.
+- **Browser (headless Chrome/Chromium):** sign in, check rendered Markdown,
+  queue a follow-up and steer while `AskUser` holds a turn open, then close
+  the WebSocket. Check that reconnect preserves the draft, discards pending
+  submissions and permits a retry. Verify the model request and saved session.
 - **ACP (`--acp` subprocess):** `initialize` → `session/new` →
   `session/prompt` over stdio JSON-RPC, including a tool call and the
   unknown-session error.
@@ -129,8 +138,24 @@ then drive it with `e2e.run_prompt(...)`. Assert on disk state, exit
 codes and the requests recorded in `fake_llm.requests` — not on rendered
 prose (same rules as above). Every subprocess has a timeout and is
 terminated by the fixture, so a hung turn fails one test instead of the
-suite. Not covered: the interactive TTY shell (needs a PTY;
-prompt_toolkit), which remains covered by the in-process shell tests.
+suite.
+
+### Running the end-to-end tests locally
+
+CI runs on pull requests and pushes to `main`. The POSIX terminal tests run
+on each Python version; the Python 3.12 job also runs the browser scenario.
+To run the same scenarios from any checkout, use Node.js 20+ and a local
+Chrome or Chromium executable:
+
+```bash
+uv sync --frozen --extra web --group dev
+npm ci --prefix tests/e2e/browser --ignore-scripts
+JANITO_E2E_BROWSER=/path/to/chromium uv run --no-sync pytest tests/e2e/ -q
+```
+
+The browser scenario skips when `JANITO_E2E_BROWSER` is unset. Setting it
+requires a working browser and the locked Playwright dependency. The tests
+use temporary profiles, workspaces and provider credentials.
 
 ### Web configuration tests
 

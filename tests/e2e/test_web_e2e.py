@@ -7,6 +7,9 @@ frames received, auth responses) rather than internals.
 
 import asyncio
 import json
+import os
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -89,6 +92,33 @@ def test_web_chat_round_trip_executes_tool(e2e, fake_llm):
     assert tool_messages
     assert json.loads(tool_messages[0]["content"])["success"] is True
     fake_llm.assert_exhausted()
+
+
+@pytest.mark.skipif(not os.getenv("JANITO_E2E_BROWSER"), reason="Set JANITO_E2E_BROWSER to a Chrome executable")
+def test_browser_recovers_after_disconnect_with_pending_messages(e2e, fake_llm):
+    e2e.configure_fake_provider()
+    fake_llm.script_text("**saved**")
+    fake_llm.script_tool_call("AskUser", {"question": "Which option?"})
+    fake_llm.script_text("recovered")
+    auth = {"JANITO_WEB_TOKEN": "browser-test-token"}
+    driver = Path(__file__).with_name("browser") / "reconnect.mjs"
+    with e2e.start_web("-r", extra_env=auth) as web:
+        result = subprocess.run(
+            ["node", str(driver), web.base_url],
+            env={**os.environ, **auth}, capture_output=True, text=True, timeout=90,
+        )
+        assert result.returncode == 0, result.stderr + web.stdout_text()
+
+    fake_llm.assert_exhausted()
+    assert len(fake_llm.requests) == 3
+    messages = fake_llm.requests[-1]["body"]["messages"]
+    assert [m["content"] for m in messages if m["role"] != "system"] == ["first", "**saved**", "retry"]
+    sessions = list((e2e.tmp_path / "sessions").glob("*/metadata.json"))
+    assert len(sessions) == 1
+    saved = json.loads(sessions[0].read_text(encoding="utf-8"))
+    assert [m["content"] for m in saved["messages"] if m["role"] != "system"] == [
+        "first", "**saved**", "retry", "recovered",
+    ]
 
 
 def test_web_auth_token_flow(e2e):
