@@ -8,6 +8,7 @@ import pytest
 
 from janito.llm_clients import APIConfig, create_client
 from janito.llm_clients.turn_input import TurnInput, get_turn_input, turn_input_scope
+from janito.tooling.executor import ToolExecutor
 
 
 def client_for(monkeypatch, api_type, *, stateless=False):
@@ -92,6 +93,28 @@ def test_steering_never_separates_tool_calls_from_results(monkeypatch):
         client.run_turn("original", previous_messages=history)
     assert [row["role"] for row in rounds[1]] == ["user", "assistant", "tool", "user", "user"]
     assert [row["content"] for row in rounds[1][-2:]] == ["during model", "during tools"]
+
+
+def test_cancelling_during_first_tool_stops_remaining_calls(monkeypatch):
+    client = client_for(monkeypatch, "Completions")
+    control = TurnInput()
+    executor = ToolExecutor(mcp_manager=Mock())
+    monkeypatch.setattr(client, "_create_tool_executor", lambda *_: executor)
+    calls = {i: {"id": str(i), "name": name, "arguments": "{}"} for i, name in enumerate(["first", "second"])}
+    stream = Mock(return_value=("", None, calls, None, None))
+    monkeypatch.setattr(client, "_run_stream_round", stream)
+    started = []
+
+    def run(name, *args, **kwargs):
+        started.append(name)
+        control.cancel()
+        return {}, None, 0
+
+    monkeypatch.setattr("janito.tooling.executor.run_tool", run)
+    with turn_input_scope(control), pytest.raises(KeyboardInterrupt):
+        client.run_turn("original", previous_messages=[])
+    assert started == ["first"]
+    stream.assert_called_once()
 
 
 def test_final_boundary_routes_late_steering_to_queue_and_scope_restores():

@@ -19,7 +19,7 @@ from janito.conversation_utils import rollback_to_last_turn
 from janito.tooling.prompting import set_prompt_handler
 
 from ..agent.loop import stream_prompt as _default_stream_prompt
-from ..events import event_to_dict
+from ..events import ErrorEvent, event_to_dict
 from ..prompts import PromptRegistry, WebPromptHandler
 from ..session import ConversationSession, SessionManager
 
@@ -112,15 +112,10 @@ async def _await_cancel(
                     pending_prompts.append(content)
 
 
-def _rollback(session: ConversationSession) -> None:
-    """Truncate history back to the start of the aborted turn.
-
-    Removes the user message and any partial assistant/tool messages
-    appended during the aborted turn, mirroring the shell's Ctrl+C /
-    error behaviour.  The rolled-back turn's recorded start is dropped
-    too, since the turn it marked is gone.
-    """
-    rollback_to_last_turn(session.messages, session.history_turns)
+def _clear_inboxes(pending_prompts: list[str], steering_prompts: list[str] | None) -> None:
+    pending_prompts.clear()
+    if steering_prompts is not None:
+        steering_prompts.clear()
 
 
 async def _stream_to_websocket(
@@ -165,11 +160,30 @@ async def _stream_to_websocket(
         use_mcp=True,
         steering_prompts=steering_prompts,
     ):
-        if event.type == "error":
+        if isinstance(event, ErrorEvent):
             # Agent errors are events, not exceptions. Route them through
             # the same rollback/queue cleanup as transport and SDK failures.
             raise RuntimeError(event.message)
         await websocket.send_json(event_to_dict(event))
+
+
+async def _race_stream(stream_task, cancel_task, prompt_registry: PromptRegistry | None) -> set[asyncio.Task]:
+    """Stop both workers before the caller commits or rolls back history."""
+    tasks = {stream_task, cancel_task}
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        if stream_task in done:
+            stream_task.result()
+        if cancel_task in done:
+            cancel_task.result()  # propagate reader errors
+        return done
+    finally:
+        if prompt_registry is not None:
+            prompt_registry.cancel_all()
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def _run_turn(
@@ -187,7 +201,7 @@ async def _run_turn(
 
     The turn's start is recorded before the turn so that both a client
     cancel and an unexpected error can roll the conversation back to a
-    known-good state (see :func:`_rollback`).  Prompts that arrive while
+    known-good state. Prompts that arrive while
     this turn is running are collected into ``pending_prompts`` (see
     :func:`_await_cancel`).
     """
@@ -207,47 +221,22 @@ async def _run_turn(
         )
     )
     cancel_task = asyncio.ensure_future(_await_cancel(websocket, pending_prompts, prompt_registry, steering_prompts))
-    done, pending = await asyncio.wait(
-        {stream_task, cancel_task},
-        return_when=asyncio.FIRST_COMPLETED,
-    )
-
-    # The turn is over (finished, cancelled, errored or the socket
-    # disconnected): wake any tool thread still blocked on an in-browser
-    # question so it returns an empty answer instead of hanging forever.
-    if prompt_registry is not None:
-        prompt_registry.cancel_all()
-
-    # Always clean up the task that didn't finish first.
-    for task in pending:
-        task.cancel()
-        try:
-            await task
-        except (
-            asyncio.CancelledError,
-            WebSocketDisconnect,
-            RuntimeError,
-            OSError,
-            ValueError,
-        ):
-            pass
-
-    # Client requested an abort -> roll back and confirm.
-    if cancel_task in done and not cancel_task.cancelled() and cancel_task.result():
+    try:
+        done = await _race_stream(stream_task, cancel_task, prompt_registry)
+    except (Exception, asyncio.CancelledError):
+        rollback_to_last_turn(session.messages, session.history_turns)
+        _clear_inboxes(pending_prompts, steering_prompts)
+        raise
+    if cancel_task in done:
+        _clear_inboxes(pending_prompts, steering_prompts)
+        # Preserve a response that finished sending in the same event-loop
+        # iteration as the disconnect. Never start another queued turn.
+        if stream_task not in done:
+            rollback_to_last_turn(session.messages, session.history_turns)
+        if not cancel_task.result():
+            raise WebSocketDisconnect()
         logger.info("[ws] client cancelled stream for session=%s", session.session_id)
-        _rollback(session)
-        pending_prompts.clear()
-        if steering_prompts is not None:
-            steering_prompts.clear()
         await websocket.send_json({"type": "cancelled"})
-        return
-
-    # The stream finished (normally or with an error). Re-raise any stream
-    # exception so the caller logs it and rolls back.
-    if stream_task in done and not stream_task.cancelled():
-        exc = stream_task.exception()
-        if exc:
-            raise exc
 
 
 async def _run_prompt_turn(
@@ -282,16 +271,10 @@ async def _run_prompt_turn(
             stream_fn=stream_fn,
             steering_prompts=steering_prompts,
         )
-        sessions.persist(session)
     except WebSocketDisconnect:
         raise
     except Exception as e:
         logger.exception("Error during stream_prompt")
-        # Roll back to before the turn so a failed turn leaves the
-        # conversation context clean for the next prompt.
-        _rollback(session)
-        pending_prompts.clear()
-        if steering_prompts is not None:
-            steering_prompts.clear()
-        sessions.persist(session)  # mirror the rolled-back history
         await websocket.send_json({"type": "error", "message": f"Server error: {e!s}"})
+    finally:
+        sessions.persist(session)

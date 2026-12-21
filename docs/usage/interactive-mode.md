@@ -122,12 +122,13 @@ Text submitted while working is model input, not a shell or slash command.
 **Terminal support:** Ctrl+Enter requires a terminal that sends a distinct
 modified-Enter sequence (CSI-u or modifyOtherKeys). If your terminal sends
 plain Enter for both keys, use **Alt+Enter** (or **Esc, then Enter**) or
-**Ctrl+J** to queue. Janito cannot distinguish identical terminal bytes.
+**Ctrl+J** to queue. On limited terminals such as `TERM=dumb`, Janito skips
+the working input. Wait for the idle prompt to send a follow-up.
 
 If a tool asks a question, the same composer accepts its answer with Enter
 instead of submitting steering. **Ctrl+C** stops the turn and rolls back its
-conversation rows; a running tool may need to finish before cancellation
-is observed. Rollback cannot undo tool side effects.
+conversation rows. A running tool may need to finish, but Janito skips
+remaining calls in the batch. Rollback cannot undo tool side effects.
 
 **Disabling steering:** run `janito --set steering=False` to restore the
 previous single-prompt behavior. Enter while working then queues a separate

@@ -157,6 +157,55 @@ if pytest is not None:
         assert config_dir_mod.migrate_legacy_config_dir(legacy, target) is False
         assert not target.exists()
 
+    def test_home_workspace_survives_migration_from_another_directory(monkeypatch, tmp_path):
+        from janito.shell.persistence import load_conversation_state, save_conversation_state
+
+        monkeypatch.chdir(tmp_path)
+        state = {"messages_history": [{"role": "user", "content": "keep"}]}
+        save_conversation_state(state)
+        legacy = tmp_path / ".janito"
+        target = tmp_path / ".config" / "janito"
+        entries = ["history.log", "changes.jsonl", "sessions/demo/metadata.json", "codesearch.db"]
+        for name in entries:
+            path = legacy / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+        (legacy / "config.json").write_text("{}")
+        project = tmp_path / "project"
+        project.mkdir()
+        monkeypatch.chdir(project)
+        assert config_dir_mod.migrate_legacy_config_dir(legacy, target)
+        assert not config_dir_mod.migrate_legacy_config_dir(legacy, target)
+        assert {p.name for p in target.iterdir()} == {"config.json"}
+        monkeypatch.chdir(tmp_path)
+        assert load_conversation_state() == state
+        for name in entries:
+            assert (legacy / name).read_text() == name
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Creating symlinks may require elevated privileges")
+    def test_migration_preserves_relative_link_destinations(tmp_path):
+        legacy = tmp_path / ".janito"
+        target = tmp_path / ".config" / "janito"
+        skill = legacy / "skills" / "example"
+        skill.mkdir(parents=True)
+        external = tmp_path / "settings.json"
+        external.write_text("{}")
+        (legacy / "config.json").symlink_to("../settings.json")
+        (legacy / "history.log").write_text("keep")
+        (skill / "history").symlink_to("../../history.log")
+        (skill / "alias").symlink_to("session.json")
+        (skill / "session.json").write_text("skill resource")
+        (skill / "later").symlink_to("../../../missing")
+
+        assert config_dir_mod.migrate_legacy_config_dir(legacy, target)
+        moved = target / "skills" / "example"
+        assert (target / "config.json").samefile(external)
+        assert (moved / "history").samefile(legacy / "history.log")
+        assert (moved / "alias").samefile(moved / "session.json")
+        assert (moved / "later").resolve() == tmp_path / "missing"
+        assert (target / "config.json").is_symlink()
+        assert not (target / "config.json").readlink().is_absolute()
+
     def test_main_runs_legacy_migration_without_config_override(monkeypatch, tmp_path):
         from janito import __main__ as main_mod
 

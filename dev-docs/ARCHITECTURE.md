@@ -211,8 +211,10 @@ imports it from the package root instead of from `cli/`.
   steering only at complete model/tool boundaries; per-backend hooks preserve
   native history and Responses chaining. The final boundary atomically seals
   steering so late submissions become follow-ups instead of disappearing.
-  The same scoped control supplies stream cancellation and tool-question input,
-  avoiding competing stdin readers. Queue draining and persistence remain shell
+  The same scoped control supplies stream cancellation and tool-question input.
+  The CLI injects a cancellation check into `ToolExecutor` before each tool
+  invocation. Terminals identified as dumb by prompt_toolkit skip the working
+  composer. Queue draining and persistence remain shell
   responsibilities; pending inputs are not persisted.
 - **`janito/shell/conversation.py`** — the single home for "where does the
   conversation live" (Completions-style `messages_history` vs stateless /
@@ -382,7 +384,7 @@ something the CLI never needs: the per-connection turn is a task it can
 *race* against cancellation. `_run_turn` (`web/backend/routers/chat_helpers.py`)
 runs `asyncio.wait(..., return_when=FIRST_COMPLETED)` over the stream task
 and the WebSocket receive loop (`_await_cancel`), rolls the conversation back
-to a known-good state on a client cancel or disconnect (`_rollback`), and
+to a known-good state on a client cancel or disconnect (`rollback_to_last_turn`), and
 collects prompts that arrive mid-turn into `pending_prompts` instead of
 dropping them. Output is `await websocket.send_json(...)` of the structured
 events in `web/backend/events.py` — the browser does the rendering a
@@ -606,10 +608,12 @@ interactive-shell command.
   a tool call and its results. Other busy prompts enter a FIFO follow-up queue
   drained by the chat router after `done`. `prompt_started` events synchronize
   browser message rows; a per-session UI turn boundary makes cancellation
-  roll back all steering rows with the active turn. Cancel/errors clear both
-  inboxes; pending entries are connection-local, not persisted drafts.
-  The flat `steering` config key (default on) gates steering in both
-  surfaces: `TurnInput` (terminal) and the WebSocket reader (web) route busy
+  roll back all steering rows with the active turn. Cancellation, errors and
+  disconnects clear both inboxes; pending entries are connection-local, not
+  persisted drafts. On reconnect after an interruption, the client reloads
+  the saved transcript unless a new submission has started. The flat
+  `steering` config key (default on) gates steering in both surfaces:
+  `TurnInput` (terminal) and the WebSocket reader (web) route busy
   submissions to the FIFO queue when it is disabled, restoring the
   pre-steering single-prompt behavior; the `session_start` greeting carries
   `steering_enabled` so the web composer can relabel its actions.

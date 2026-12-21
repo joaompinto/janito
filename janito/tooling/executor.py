@@ -16,6 +16,7 @@ import json
 import logging
 import sys
 import time
+from collections.abc import Callable
 from typing import Any
 
 from ..mcp_manager import MCPManager, get_mcp_manager
@@ -154,6 +155,7 @@ def run_tool(
         failure), ``error`` is ``None`` on success, and ``exec_time_ms`` is
         the wall-clock execution time.
     """
+    result: Any
     if allowed_tools is not None and tool_name not in allowed_tools:
         # Execution-time privilege gate: the registry is complete (every
         # tool loads regardless of -r/-w/-x), so the session restriction is
@@ -187,7 +189,6 @@ def run_tool(
         set_report_handler(progress)
     start = time.time()
     error: str | None = None
-    result: Any = None
     try:
         if use_mcp and is_mcp_tool(tool_name):
             manager = mcp_manager or get_mcp_manager()
@@ -253,6 +254,7 @@ class ToolExecutor:
         """
         self._mcp_manager = mcp_manager
         self.allowed_tools = allowed_tools
+        self.check_cancelled: Callable[[], None] | None = None
 
     @property
     def mcp_manager(self) -> MCPManager:
@@ -355,6 +357,10 @@ class ToolExecutor:
                 ``{"success": False, "error": ...}`` and the error is printed
                 to stderr; the call never raises.
         """
+        # All CLI adapters pass through here, including those that execute
+        # native tool calls individually instead of using execute_tool_calls.
+        if self.check_cancelled is not None:
+            self.check_cancelled()
         tool_name = tool_call["function"]["name"]
         tool_args = json.loads(tool_call["function"]["arguments"])
         tool_call_id = tool_call["id"]

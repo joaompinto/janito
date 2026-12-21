@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Any
 
 from prompt_toolkit.formatted_text import HTML
+from prompt_toolkit.utils import is_dumb_terminal
 from rich.console import Console
 from rich.rule import Rule
 from rich.text import Text
@@ -165,7 +166,7 @@ class InteractiveShell(_SessionMixin):
         # Set by /multi for the next prompt only; automatically resets
         # after a multiline input is submitted
         self.multiline_mode = False
-        self._queued_prompts = deque()
+        self._queued_prompts: deque[str] = deque()
         self._input_draft = ""
 
         # Auto-load registered commands if not provided
@@ -407,7 +408,9 @@ class InteractiveShell(_SessionMixin):
 
     def _run_turn(self, user_input: str, tools: list[dict[str, Any]] | None = None) -> None:
         """Run a turn with live steering/queue input on interactive terminals."""
-        if not sys.stdin.isatty():
+        # prompt_toolkit's dumb prompt runs a separate application that
+        # never fires the busy composer's pre_run readiness callback.
+        if not sys.stdin.isatty() or is_dumb_terminal():
             self._execute_turn(user_input, tools)
             return
         from .live_input import BusyComposer
@@ -434,6 +437,7 @@ class InteractiveShell(_SessionMixin):
                 none when ``no_tools`` is set); pass a list to restrict the
                 model to a subset of tools (e.g. no tools for ``/notools``).
         """
+        tools_to_use: list[dict[str, Any]] | None
         if tools is None:
             tools_to_use = [] if self.no_tools else None
         else:

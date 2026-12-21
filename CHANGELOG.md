@@ -8,3 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased](https://github.com/joaompinto/janito/compare/v4.58.0...HEAD)
 
 Changes since `v4.58.0` (2026-12-22).
+
+### Fixed
+
+- Configuration migration keeps workspace history in `~/.janito` and preserves
+  relative symlink destinations.
+- Terminal chat skips remaining tool calls after Ctrl+C and avoids hanging on
+  `TERM=dumb` by disabling live input there.
+- Web chat rolls back unfinished turns on disconnect, clears pending messages,
+  and refreshes conversation history when the connection returns.

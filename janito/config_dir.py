@@ -9,7 +9,7 @@ at runtime with the ``-c`` / ``--config-dir`` CLI flag (see
 
 Older versions stored their configuration in ``~/.janito``. When that legacy
 directory is found on startup, :func:`migrate_legacy_config_dir` moves its
-contents to the new default location automatically.
+configuration to the new default location automatically.
 
 A project-local directory ``./.janito`` (the current working directory) is
 always resolved first, falling back to the base directory (global
@@ -26,6 +26,7 @@ imports.
 
 import errno
 import logging
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -36,9 +37,10 @@ logger = logging.getLogger(__name__)
 # is not provided on the command line.
 DEFAULT_CONFIG_DIR = Path.home() / ".config" / "janito"
 
-# Legacy configuration directory used by older Janito versions. Its contents
-# are moved to DEFAULT_CONFIG_DIR automatically on startup when found.
+# The old config directory is also the home directory's workspace. These
+# top-level entries are still read from there, even when launched elsewhere.
 LEGACY_CONFIG_DIR = Path.home() / ".janito"
+_WORKSPACE_ENTRIES = {"session.json", "sessions", "history.log", "changes.jsonl", "codesearch.db"}
 
 # The effective configuration directory. Updated by :func:`set_config_dir` when
 # the user passes -c/--config-dir. Defaults to :data:`DEFAULT_CONFIG_DIR`.
@@ -191,10 +193,28 @@ def config_cli_args() -> list[str]:
     return args
 
 
-def _move_legacy_file(source: Path, target: Path) -> None:
+def _migrated_link(source: Path, target: Path, legacy_root: Path, new_root: Path) -> Path:
+    """Rebase a link without following it or requiring its referent to exist."""
+    link = source.readlink()
+    original = Path(os.path.abspath(source.parent / link))
+    destination = original
+    if original.is_relative_to(legacy_root):
+        relative = original.relative_to(legacy_root)
+        if not relative.parts or relative.parts[0] not in _WORKSPACE_ENTRIES:
+            candidate = new_root / relative
+            # A conflicting source file stays behind; keep pointing at it.
+            if not (original.is_file() and os.path.lexists(candidate)):
+                destination = candidate
+    if link.is_absolute():
+        return destination
+    return Path(os.path.relpath(destination, target.parent))
+
+
+def _move_legacy_file(source: Path, target: Path, legacy_root: Path, new_root: Path) -> None:
     """Publish a complete file or symlink without replacing an existing entry."""
     if source.is_symlink():
-        target.symlink_to(source.readlink(), target_is_directory=source.is_dir())
+        link = _migrated_link(source, target, legacy_root, new_root)
+        target.symlink_to(link, target_is_directory=source.is_dir() or (target.parent / link).is_dir())
     else:
         try:
             target.hardlink_to(source)
@@ -209,25 +229,29 @@ def _move_legacy_file(source: Path, target: Path) -> None:
     source.unlink(missing_ok=True)
 
 
-def _move_legacy_contents(source: Path, target: Path) -> bool:
-    """Move entries from ``source`` into ``target`` without overwriting data.
+def _move_legacy_contents(legacy_root: Path, new_root: Path, relative: Path = Path()) -> bool:
+    """Move configuration into ``new_root`` without overwriting data.
 
     Directories are merged recursively. Conflicting legacy entries are left
     in place and a warning is logged.
     """
     moved = False
+    source = legacy_root / relative
+    target = new_root / relative
     target.mkdir(mode=0o700, parents=True, exist_ok=True)
     for entry in list(source.iterdir()):
+        if not relative.parts and entry.name in _WORKSPACE_ENTRIES:
+            continue
         destination = target / entry.name
         try:
             if not entry.is_symlink() and entry.is_dir():
                 destination.mkdir(mode=0o700, exist_ok=True)
                 if destination.is_symlink():
                     raise FileExistsError(destination)
-                moved = _move_legacy_contents(entry, destination) or moved
+                moved = _move_legacy_contents(legacy_root, new_root, relative / entry.name) or moved
                 _remove_empty_legacy_dir(entry)
             else:
-                _move_legacy_file(entry, destination)
+                _move_legacy_file(entry, destination, legacy_root, new_root)
                 moved = True
         except FileNotFoundError:
             if entry.exists() or entry.is_symlink():
@@ -259,8 +283,8 @@ def migrate_legacy_config_dir(
     """Move a legacy ``~/.janito`` config directory to ``~/.config/janito``.
 
     Called automatically at CLI startup when no ``-c`` / ``--config-dir``
-    override is given.  The legacy directory is removed once its contents have
-    been moved.  Existing destination files are never overwritten (the
+    override is given. Workspace history stays in place. The legacy directory
+    is removed if empty. Existing destination files are never overwritten (the
     conflicting source entries are left in the legacy directory and a warning
     is logged).
 
@@ -278,7 +302,7 @@ def migrate_legacy_config_dir(
     try:
         if source.is_symlink() or not source.is_dir() or target.resolve().is_relative_to(source.resolve()):
             return False
-        moved = _move_legacy_contents(source, target)
+        moved = _move_legacy_contents(source.resolve(), target.resolve())
         _remove_empty_legacy_dir(source)
         if moved:
             logger.info("Migrated Janito configuration from %s to %s", source, target)

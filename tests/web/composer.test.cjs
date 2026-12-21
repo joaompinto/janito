@@ -5,14 +5,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function component() {
+function component({ realSocket = false } = {}) {
+    const connections = [];
+    const reconnects = [];
     const context = vm.createContext({
-        window: { dispatchEvent() {} },
+        window: { dispatchEvent() {}, location: { protocol: 'https:', host: 'example.com' } },
         CustomEvent: class { constructor(type, options) { Object.assign(this, { type, ...options }); } },
-        console: { error() {} },
+        console: { error() {}, warn() {} },
+        setTimeout(callback) { reconnects.push(callback); },
+        WebSocket: class {
+            static CONNECTING = 0;
+            static OPEN = 1;
+            readyState = 0;
+            frames = [];
+            constructor() { connections.push(this); }
+            open() { this.readyState = 1; this.onopen(); }
+            send(frame) { this.frames.push(JSON.parse(frame)); }
+            drop() { this.readyState = 3; this.onclose({ code: 1006 }); }
+        },
     });
     const root = path.resolve(__dirname, '../../janito/web/frontend/js');
-    for (const name of ['chatStore', 'chatEvents', 'chatMessages', 'chatScroll', 'chat']) {
+    for (const name of ['websocket', 'chatStore', 'chatEvents', 'chatMessages', 'chatScroll', 'chat']) {
         vm.runInContext(fs.readFileSync(path.join(root, name + '.js'), 'utf8'), context);
     }
     const comp = context.chatComponent();
@@ -24,12 +37,49 @@ function component() {
     const store = comp._store('active');
     store.titled = true;
     comp.messages = store.messages;
+    if (realSocket) {
+        comp._createSocket(store.id);
+        return { comp, store, connections, reconnects };
+    }
     const sent = [];
     comp._socket = () => ({
         sendPrompt(content, mode) { sent.push({ content, mode }); return true; },
         sendCancel() { sent.push({ cancel: true }); return true; },
     });
     return { comp, store, sent };
+}
+
+for (const phase of ['connecting', 'streaming', 'between turns']) {
+    test(`disconnect while ${phase} clears both queues and permits a fresh turn`, () => {
+        const { comp, store, connections, reconnects } = component({ realSocket: true });
+        const reloads = [];
+        comp._loadHistory = id => reloads.push(id);
+        const socket = connections[0];
+        if (phase !== 'connecting') socket.open();
+        comp.input = 'original';
+        comp.sendPrompt();
+        comp.input = 'later';
+        comp.sendPrompt('queue');
+        if (phase === 'streaming') comp._handleEvent({ type: 'token', content: 'partial' }, store);
+        if (phase === 'between turns') comp._handleEvent({ type: 'done' }, store);
+        comp.input = 'unfinished draft';
+        socket.drop();
+        assert.equal(store.messages.length, phase === 'between turns' ? 2 : 0);
+        assert.equal(store.current, null);
+        assert.equal(comp._current, null);
+        assert.equal(comp.status, 'idle');
+        assert.equal(store.pendingPrompts.length, 0);
+        assert.equal(comp.input, 'unfinished draft');
+        assert.ok(store.error);
+        reconnects.shift()();
+        connections[1].open();
+        assert.deepEqual(reloads, [store.id]);
+        assert.deepEqual(connections[1].frames, []);
+        comp.sendPrompt();
+        assert.equal(connections[1].frames[0].mode, 'send');
+        comp._handleEvent({ type: 'done' }, store);
+        assert.equal(store.status, 'idle');
+    });
 }
 
 test('the composer shows Send when idle and Steer plus Queue in every busy state', () => {
@@ -172,6 +222,19 @@ test('queued turns start after done and background sessions never replace the ac
     assert.equal(store.pendingPrompts.length, 0);
     assert.equal(store.messages.at(-2).content, 'later');
     assert.equal(store.status, 'waiting');
+});
+
+test('stop acknowledged between turns leaves a completed response intact and the composer idle', () => {
+    const { comp, store } = component();
+    comp.input = 'original';
+    comp.sendPrompt();
+    comp.input = 'queued';
+    comp.sendPrompt('queue');
+    comp._handleEvent({ type: 'done' }, store);
+    comp._handleEvent({ type: 'cancelled' }, store);
+    assert.equal(store.messages.length, 2);
+    assert.equal(store.pendingPrompts.length, 0);
+    assert.equal(comp.status, 'idle');
 });
 
 test('a submission between queued turns cannot jump ahead of the pending history', () => {
