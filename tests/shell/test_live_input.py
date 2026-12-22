@@ -84,6 +84,25 @@ def test_empty_input_does_not_submit():
     assert composer.control.counts() == (0, 0)
 
 
+def test_working_prompt_animates_dots_at_constant_width(monkeypatch):
+    composer = BusyComposer.__new__(BusyComposer)
+    clock = [1000.0]
+    monkeypatch.setattr("janito.shell.live_input.time.monotonic", lambda: clock[0])
+    composer._started = clock[0]
+    labels = []
+    for step in range(6):
+        # Sample mid-bucket to avoid float boundaries at exact 0.4 multiples.
+        clock[0] = 1000.0 + step * 0.4 + 0.2
+        labels.append(composer._prompt_text())
+    assert all(label.startswith("Working") for label in labels)
+    # The ">" prompt indicator sits at a fixed column; constant rendered
+    # width keeps the input cursor from jumping.
+    assert all(label.endswith("> ") for label in labels)
+    assert len({len(label) for label in labels}) == 1
+    dots = [label.count(".") for label in labels]
+    assert dots == [1, 2, 3, 1, 2, 3]
+
+
 def test_ctrl_c_clears_pending_and_does_not_leave_an_input_thread():
     with create_pipe_input() as pipe, create_app_session(input=pipe, output=DummyOutput()):
         shell = InteractiveShell(model="test", no_history=True, commands=[])

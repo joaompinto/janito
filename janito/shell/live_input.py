@@ -1,6 +1,7 @@
 """A terminal composer that stays available for the duration of a turn."""
 
 import threading
+import time
 from contextlib import ExitStack
 from contextvars import copy_context
 
@@ -28,6 +29,7 @@ class BusyComposer:
         self._ready = threading.Event()
         self._error = None
         self._stack = ExitStack()
+        self._started = time.monotonic()
         kb = KeyBindings()
 
         @kb.add("enter")
@@ -81,10 +83,21 @@ class BusyComposer:
     def _show_question(question):
         print(f"\n{question}\nType your answer and press Enter.")
 
+    def _prompt_text(self):
+        """Animated ``Working... >`` label; dots cycle while the turn runs.
+
+        Called by prompt_toolkit on every render (``refresh_interval`` keeps
+        renders coming while idle). The dots are space-padded so the ``>``
+        prompt indicator stays at a fixed column and the input cursor does
+        not jump as the dots cycle.
+        """
+        dots = int((time.monotonic() - self._started) / 0.4) % 3 + 1
+        return f"Working{'.' * dots}{' ' * (3 - dots)}> "
+
     def _read(self):
         try:
             self.session.prompt(
-                "Working > ",
+                self._prompt_text,
                 default=self.shell._input_draft,
                 handle_sigint=False,
                 pre_run=self._ready.set,

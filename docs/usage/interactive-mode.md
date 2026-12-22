@@ -105,8 +105,9 @@ Plain keyboard/input commands in interactive mode:
 
 ### Steering and queued follow-ups
 
-During a conversation turn, a **Working >** input stays available while the
-model responds or tools run. Type an instruction and press **Enter** to steer
+During a conversation turn, a **Working... >** input (animated dots cycling
+toward a fixed-column `>` prompt indicator) stays
+available while the model responds or tools run. Type an instruction and press **Enter** to steer
 the current turn. Steering waits for the complete model response and all its
 tool results; it never interrupts or undoes a running tool. An empty Enter
 does nothing.

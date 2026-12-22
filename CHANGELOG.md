@@ -27,6 +27,9 @@ Changes since `v4.57.0` (2026-12-14).
 
 ### Changed
 
+- Interactive terminal chat: the busy steering prompt now shows an animated
+  `Working... >` label (dots cycle while the turn runs toward a fixed-column
+  `>` prompt indicator) instead of the static `Working >` prompt.
 - Default configuration directory moved from `~/.janito` to `~/.config/janito`. On startup, an existing legacy `~/.janito` directory is automatically migrated (moved) to `~/.config/janito` when no explicit `-c`/`--config-dir` is given; existing files at the new location are never overwritten.
 
 ### Fixed
