@@ -29,12 +29,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # Default checkout (the PR merge commit), like ci.yml: scripts/
+      # pr_checks.py must exist for the PR that introduces it, and under
+      # `pull_request` a fork head gets a read-only token regardless --
+      # the privileged comment/label steps additionally require same-repo.
       - uses: actions/checkout@v7
-        with:
-          # scripts/pr_checks.py comes from the base branch; never execute
-          # code checked out from the PR head in this privileged context.
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
       - name: Collect changed files and evaluate checks
         id: evaluate
         env:
