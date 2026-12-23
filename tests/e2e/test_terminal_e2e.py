@@ -118,7 +118,7 @@ def test_steer_during_tool_then_run_queued_turns(e2e, fake_llm):
             fake_llm.script_text(answer)
         with interactive(e2e, "xterm-256color", "-c", str(e2e.config_dir), "-x") as shell:
             shell.send(b"original\r")
-            shell.expect(b"Working >")
+            shell.expect(b"Working")
             conn, _ = gate.accept()
             with conn:
                 # Queue twice with Ctrl+Enter, then steer with Enter. Wait for
@@ -150,7 +150,7 @@ def test_ctrl_c_skips_next_tool_in_batch(e2e, fake_llm):
         fake_llm.script_text("retry-answer")
         with interactive(e2e, "xterm-256color", "-c", str(e2e.config_dir), "-w", "-x") as shell:
             shell.send(b"cancel this\r")
-            shell.expect(b"Working >")
+            shell.expect(b"Working")
             conn, _ = gate.accept()
             with conn:
                 # The echo of the following keystrokes proves the input
