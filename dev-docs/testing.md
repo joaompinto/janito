@@ -129,8 +129,37 @@ then drive it with `e2e.run_prompt(...)`. Assert on disk state, exit
 codes and the requests recorded in `fake_llm.requests` — not on rendered
 prose (same rules as above). Every subprocess has a timeout and is
 terminated by the fixture, so a hung turn fails one test instead of the
-suite. Not covered: the interactive TTY shell (needs a PTY;
+suite. Not covered on `main`: the interactive TTY shell (needs a PTY;
 prompt_toolkit), which remains covered by the in-process shell tests.
+
+### How CI runs E2E, Web JS, and PR checks
+
+- **`E2E` job (once, Python 3.12):** `tests/e2e/` is excluded from the
+  5-version unit matrix (`--ignore=tests/e2e`). Each test spawns several
+  real `python -m janito` subprocesses (~5s import each; the 16 tests took
+  282s serially), and subprocess coverage is invisible to the parent
+  `--cov` gate — running them per Python version only multiplied cost.
+  The job uploads its JUnit report (`junit-e2e.xml`) as an artifact on
+  every run. Terminal/browser scenarios must be added to this job (or a
+  sibling) rather than the matrix when they land.
+- **`Web JS` job:** `node --check` over `janito/web/frontend/js/*.js` plus
+  `node --test tests/web/composer.test.cjs` (no dependencies, <1s). These
+  previously ran in no CI job at all, so frontend syntax/behavior could
+  regress behind a green Python suite.
+- **`PR checks (title/changelog)` job** (`.github/workflows/pr-checks.yml`,
+  logic in `scripts/pr_checks.py`): fails PRs whose title is not a
+  Conventional Commit or that change `janito/`/`tests/` without updating
+  `CHANGELOG.md`; posts one sticky summary comment and applies path-based
+  labels (`web`, `shell`, `llm`, `tools`, `mcp`, `e2e`, `tests`, `ci`,
+  `docs`) on same-repo PRs. Fork PRs get the gating checks but no
+  comment/labels (read-only token). Run it locally with
+  `python3 scripts/pr_checks.py --title "fix: x" --files <changed-files.txt>`.
+- All jobs have `timeout-minutes` and PR runs cancel superseded runs
+  (`concurrency`), so a hung subprocess fails one job instead of burning
+  the runner.
+
+Run the E2E suite locally with `uv run pytest tests/e2e/ -q` (expect
+minutes, not seconds — that cost is the real-process fidelity).
 
 ### Web configuration tests
 

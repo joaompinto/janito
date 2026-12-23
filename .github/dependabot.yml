@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # GitHub Actions only. Python dependencies are managed through uv.lock
+  # (`uv sync --frozen` in CI and `uv lock` when bumping), which Dependabot's
+  # pip ecosystem does not regenerate; bump those with uv in a normal PR.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"
