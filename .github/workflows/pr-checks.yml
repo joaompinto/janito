@@ -2,16 +2,20 @@ name: PR checks
 
 # Native-GitHub PR bot (no external service, no secrets beyond GITHUB_TOKEN):
 # validates the PR title (Conventional Commits) and that code changes carry
-# a CHANGELOG.md entry, posts/updates one sticky summary comment, writes the
-# same summary to the job page, and applies path-based labels.
+# a CHANGELOG.md entry, posts/updates one sticky summary comment on *every*
+# PR -- including fork PRs -- writes the same summary to the job page, and
+# applies path-based labels.
 #
-# Fork PRs (the usual case here, e.g. fork -> upstream) get a read-only
-# GITHUB_TOKEN under `pull_request`, so commenting/labelling is skipped for
-# them (the checks still gate); same-repo PRs get the full bot treatment.
+# `pull_request_target` runs this workflow in the base repository context
+# with a write token even for fork PRs (under plain `pull_request` a fork
+# head gets a read-only token and could never be commented on). That is
+# only safe because nothing from the PR head is checked out or executed:
+# the workflow and scripts/pr_checks.py come from the base branch, and PR
+# data (title, changed files) is fetched through the API.
 # Logic lives in scripts/pr_checks.py so it can be run locally.
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -29,41 +33,43 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      # Default checkout (the PR merge commit), like ci.yml: scripts/
-      # pr_checks.py must exist for the PR that introduces it, and under
-      # `pull_request` a fork head gets a read-only token regardless --
-      # the privileged comment/label steps additionally require same-repo.
+      # Base branch only -- never the PR head (see header). The script that
+      # runs below is therefore maintainer-trusted code, while everything
+      # PR-controlled (title, file list) arrives via env/API.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
       - name: Collect changed files and evaluate checks
         id: evaluate
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr diff "$PR_NUMBER" --name-only > changed-files.txt
+          gh pr diff "$PR_NUMBER" --repo "$GH_REPO" --name-only > changed-files.txt
           # `|| true`: pr_checks.py exits non-zero on a gating failure and
           # records passed=false in $GITHUB_OUTPUT; the final step turns
           # that into the job result after the comment/label steps have run.
           python3 scripts/pr_checks.py --title "$PR_TITLE" --files changed-files.txt \
             | tee pr-summary.md || true
           cat pr-summary.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Comment summary and apply labels (same-repo PRs only)
-        if: github.event.pull_request.head.repo.full_name == github.repository
+      - name: Comment summary and apply labels
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           LABELS_TO_APPLY: ${{ steps.evaluate.outputs.labels }}
         run: |
           # One sticky comment per PR: update the previous bot comment
           # (identified by its HTML marker) instead of spamming new ones.
-          existing="$(gh api "repos/${{ github.repository }}/issues/$PR_NUMBER/comments" \
+          existing="$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
             --jq '[.[] | select(.body | startswith("<!-- janito-pr-check -->"))] | first | .id // empty')"
           if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" \
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" \
               -f body=@pr-summary.md > /dev/null
           else
-            gh pr comment "$PR_NUMBER" --body-file pr-summary.md
+            gh pr comment "$PR_NUMBER" --repo "$GH_REPO" --body-file pr-summary.md
           fi
           # Create labels idempotently, then apply this PR's labels.
           python3 - <<'PY'
@@ -78,6 +84,7 @@ jobs:
           labels = [x for x in os.environ.get("LABELS_TO_APPLY", "").split(",") if x]
           if labels:
               subprocess.run(["gh", "pr", "edit", os.environ["PR_NUMBER"],
+                              "--repo", os.environ["GH_REPO"],
                               "--add-label", ",".join(labels)], check=True)
           PY
       - name: Fail when a gating check fails

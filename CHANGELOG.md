@@ -16,4 +16,4 @@ Changes since `v4.58.0` (2026-12-22).
 
 ### Added
 
-- PR auto-check bot (`.github/workflows/pr-checks.yml`, `scripts/pr_checks.py`): Conventional Commit title and `CHANGELOG.md` checks for code changes, a sticky summary comment, and path-based labels; plus a PR template and weekly Dependabot updates for GitHub Actions.
+- PR auto-check bot (`.github/workflows/pr-checks.yml`, `scripts/pr_checks.py`): Conventional Commit title and `CHANGELOG.md` checks for code changes, a sticky summary comment on every PR (fork PRs included, via `pull_request_target` with base-branch-only checkout), and path-based labels; plus a PR template and weekly Dependabot updates for GitHub Actions.

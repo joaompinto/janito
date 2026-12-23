@@ -151,8 +151,11 @@ prompt_toolkit), which remains covered by the in-process shell tests.
   Conventional Commit or that change `janito/`/`tests/` without updating
   `CHANGELOG.md`; posts one sticky summary comment and applies path-based
   labels (`web`, `shell`, `llm`, `tools`, `mcp`, `e2e`, `tests`, `ci`,
-  `docs`) on same-repo PRs. Fork PRs get the gating checks but no
-  comment/labels (read-only token). Run it locally with
+  `docs`) on **every** PR, same-repo and fork alike: the workflow uses
+  `pull_request_target` (base-repo context, write token) but checks out
+  only the base branch and fetches PR data via the API, so no PR-head
+  code is ever executed. It becomes active for a PR only once it is on
+  the base branch. Run it locally with
   `python3 scripts/pr_checks.py --title "fix: x" --files <changed-files.txt>`.
 - All jobs have `timeout-minutes` and PR runs cancel superseded runs
   (`concurrency`), so a hung subprocess fails one job instead of burning
