@@ -78,7 +78,7 @@ janito --show-providers
 Supported Providers (17):
 ============================================================
   openai [active]
-    Model:         gpt-6.1-sol (default)
+    Model:         gpt-6.2-sol (default)
     API types:     Responses (default), Completions
     Endpoint:      default OpenAI (no custom base URL)
     API key:       (not set)
@@ -102,7 +102,7 @@ and which still need a key or an endpoint.
 
 ## OpenAI
 
-The built-in default model is `gpt-6.1-sol`. An explicitly configured model
+The built-in default model is `gpt-6.2-sol`. An explicitly configured model
 or a per-call `--model` selection takes precedence.
 
 Two authentication modes are supported: a pay-as-you-go **API key**, or
@@ -113,7 +113,7 @@ of API billing — see [Sign in with ChatGPT](#sign-in-with-chatgpt-plan-allowan
 
 ```bash
 # Step 1: Set provider and model
-janito --set provider=openai --set model=gpt-6.1-sol
+janito --set provider=openai --set model=gpt-6.2-sol
 # Step 2a: Store API key (pay as you go)
 janito --set-api-key="sk-your-key" --provider openai
 # ...or step 2b: sign in with ChatGPT (OAuth, no API key)
@@ -135,10 +135,13 @@ janito --config
 
 | Model | Description |
 |-------|-------------|
-| `gpt-6.1-sol` | Latest flagship model (default, built-in) |
+| `gpt-6.3-astra` | Flagship model for the hardest projects (built-in) |
+| `gpt-6.2-sol` | Latest go-to model for coding and agents at scale (default, built-in) |
+| `gpt-6.1-terra` | Fast, efficient model for visual reasoning and writing (built-in) |
+| `gpt-6.1-sol` | Previous go-to model (built-in) |
 | `gpt-6-sol` | Previous flagship model (built-in) |
 | `gpt-6-luna` | Fast, cost-effective model (built-in) |
-| `gpt-6-astra` | Highest capability model (built-in) |
+| `gpt-6-astra` | Previous highest-capability model (built-in) |
 
 Model selection is restricted to the built-in models above.
 `janito --list-models` shows the accepted names.
@@ -213,9 +216,13 @@ sign-in within the 300-second timeout.
 ### Reasoning Level
 
 The GPT-6 models support configurable reasoning depth via the
-OpenAI-compatible `reasoning_effort` parameter. The supported levels are
-`low`, `medium` and `high`; the built-in default is the standard level
-(`medium`).
+OpenAI-compatible `reasoning_effort` parameter. The earlier GPT-6
+generation (`gpt-6-sol`, `gpt-6-luna`, `gpt-6-astra`, `gpt-6.1-sol`)
+supports `low`, `medium` and `high`. The 6.2/6.3 generation
+(`gpt-6.2-sol`, `gpt-6.3-astra`) adds `xhigh` and `max` (Chat Completions
+may reject `max` with HTTP 400 — use `xhigh` there), and `gpt-6.1-terra`
+additionally accepts `none` (thinking off). The built-in default is the
+standard level (`medium`).
 
 ```bash
 # Override the reasoning depth for a single call
@@ -277,9 +284,15 @@ exactly like the other API types (MCP included).
 
 | Model | Description |
 |-------|-------------|
-| `gemini-3.7-flash` | Gemini Flash model |
-| `gemini-3.8-flash` | Latest Gemini Flash model (default, built-in) |
-| `gemini-4-argon` | Flagship Gemini 4 reasoning model (1M unified context, up to 1M output; $2 in / $10 out per 1M intro thru Nov 30 2026) |
+| `gemini-4-carbon` | Strongest Gemini 4 reasoning model (1M unified context, up to 1M output; $4 in / $20 out per 1M) |
+| `gemini-4-neon` | Frontier intelligence with fast task completion ($3 in / $15 out per 1M) |
+| `gemini-helium` | Best-in-class intelligence for high-volume workloads, five thinking levels ($1.50 in / $7.50 out per 1M) |
+| `gemini-4-hydrogen` | Cutting-edge intelligence for everyday coding and agents ($1.50 in / $7.50 out per 1M) |
+| `gemini-3.8-flash` | Latest Gemini Flash model (default, built-in; promo $0.75 in / $3.75 out per 1M through Dec 31 2026, doubling Jan 1 2027) |
+
+`gemini-4-argon` was deprecated on Dec 15 2026 (requests auto-route to
+`gemini-4-carbon` at Carbon rates) and `gemini-3.7-flash` auto-routes to
+`gemini-3.8-flash`; neither is a built-in model any more.
 
 Model selection is restricted to the built-in models above; other Gemini
 names such as `gemini-2.5-pro` are not accepted for this provider.
@@ -289,8 +302,11 @@ names such as `gemini-2.5-pro` are not accepted for this provider.
 
 Gemini models reason by default (thinking cannot be disabled for Gemini 3.x
 models). The OpenAI-compatible `reasoning_effort` parameter maps to the
-model's `thinking_level`, which accepts `minimal`, `low`, `medium` and
-`high`:
+model's `thinking_level`. The supported levels depend on the model:
+`gemini-4-carbon` and `gemini-3.8-flash` accept `low`, `medium` and `high`
+(default `medium`); `gemini-4-neon` and `gemini-4-hydrogen` add `xhigh`
+(default `high`); `gemini-helium` also accepts `minimal` (five levels,
+default `high`):
 
 ```bash
 # Override the reasoning depth for a single call
@@ -717,11 +733,15 @@ You can inspect the resolved mode with `janito --info` or `/status`
 | Model | Description |
 |-------|-------------|
 | `muse-spark-1.3` | Default model, trained for agentic workflows (1M context, built-in) |
-| `muse-spark-1.3-contributor` | Cheaper contributor tier of the same model |
 | `muse-wonder-1.0` | Frontier model, most capable for agentic tasks (1M context) |
 
 Model selection is restricted to the built-in models above.
 `janito --list-models` shows the accepted names.
+
+> **Note:** The contributor tier (`muse-spark-1.3-contributor`) was removed
+> from Meta Model API on 2026-12-16 and requests to it fail. Use
+> `muse-spark-1.3` instead (Standard-mode pricing: $1.25 input / $0.15
+> cached input / $4.25 output per 1M tokens).
 
 ### Reasoning Level
 
@@ -976,7 +996,7 @@ Use Anthropic to access Claude models through their OpenAI-compatible API.
 
 ```bash
 # Step 1: Set provider and model
-janito --set provider=anthropic --set model=claude-sonnet-5-5
+janito --set provider=anthropic --set model=claude-sonnet-5-6
 # Step 2: Store API key
 janito --set-api-key="your-anthropic-api-key" --provider anthropic
 ```
@@ -985,10 +1005,12 @@ janito --set-api-key="your-anthropic-api-key" --provider anthropic
 
 | Model | Description |
 |-------|-------------|
-| `claude-fable-5-2` | Newest frontier model (1M context) |
+| `claude-fable-5-2` | Newest frontier model for demanding reasoning (1M context) |
 | `claude-mythos-5-2` | Limited-access frontier model, verified orgs only (1M context) |
-| `claude-opus-5-5` | Highest capability model (1M context) |
-| `claude-sonnet-5-5` | Latest flagship model (1M context; default) |
+| `claude-opus-5-6` | Highest capability model for long-running agentic work (1M context) |
+| `claude-opus-5-5` | Previous highest-capability model (1M context) |
+| `claude-sonnet-5-6` | Latest flagship: best combination of speed and intelligence (1M context; default) |
+| `claude-sonnet-5-5` | Previous flagship model (1M context) |
 | `claude-haiku-5-5` | Fastest model for high-volume, latency-sensitive tasks (1M context; 128K output) |
 
 Model selection is restricted to the built-in models above.
@@ -1005,7 +1027,7 @@ janito --provider anthropic --model claude-haiku-5-5 "Summarize this text"
 [Official model specifications](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
 list a 1,000,000-token context window and a 128,000-token output limit.
 Haiku supports adaptive thinking with default effort `medium`.
-Sonnet remains Janito's default Anthropic model.
+Sonnet 5.6 is Janito's default Anthropic model.
 
 Estimated prices in USD per million tokens:
 
@@ -1046,7 +1068,7 @@ janito --provider anthropic --api-type Anthropic "Explain quantum computing"
 
 ```bash
 # Step 1: Set provider and model
-janito --set provider=anthropic --set model=claude-sonnet-5-5
+janito --set provider=anthropic --set model=claude-sonnet-5-6
 # Step 2: Store API key
 janito --set-api-key="your-anthropic-api-key" --provider anthropic
 # Step 3: Run prompt

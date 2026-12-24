@@ -3,13 +3,12 @@
 Rates source
 ------------
 The per-1M-token rates below were taken from the official QwenCloud model
-marketplace pages https://www.qwencloud.com/models/qwen3.8-max (last
-verified 2026-08-15), https://www.qwencloud.com/models/qwen3.8-flash
-(verified 2026-08-27) and https://www.qwencloud.com/models/qwen4-max
-(verified 2026-11-18, Qwen4-Max GA 2026-11-16) and apply as of the
-verification dates.  Alibaba
+marketplace pages https://www.qwencloud.com/models/qwen3.8-max,
+https://www.qwencloud.com/models/qwen3.8-flash and
+https://www.qwencloud.com/models/qwen4-max (Qwen4-Max GA 2026-11-16) and
+apply as of the verification date (2026-12-22).  Alibaba
 adjusts figures frequently, so cross-check the official rate card at
-https://www.qwencloud.com/pricing/token-plan before relying on them.
+https://www.qwencloud.com/pricing/api before relying on them.
 """
 
 #: Per-1M-token rates (USD) keyed by model name:

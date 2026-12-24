@@ -228,12 +228,7 @@ def test_variant_inherits_base_models_dict(monkeypatch, tmp_path):
     provider = registry.get("openai-tokenplan")
     assert provider is not None
     # Same model_names as the base provider.
-    assert provider.model_names() == [
-        "gpt-6-sol",
-        "gpt-6-luna",
-        "gpt-6-astra",
-        "gpt-6.1-sol",
-    ]
+    assert provider.model_names() == registry.get("openai").model_names()
     # Per-model accessors resolve through the inherited models dict.
     assert provider.default_model() == registry.get("openai").default_model()
     assert provider.model_config().get("max_input_tokens") == 1050000

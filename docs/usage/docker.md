@@ -78,7 +78,7 @@ once by overriding the container command (no TTY needed):
 # /home/appuser/.config/janito (config.json + auth.json).
 docker run --rm -v janito-config:/home/appuser/.config/janito \
   ghcr.io/joaompinto/janito:latest \
-  janito --set provider=openai --set model=gpt-6.1-sol
+  janito --set provider=openai --set model=gpt-6.2-sol
 docker run --rm -v janito-config:/home/appuser/.config/janito \
   ghcr.io/joaompinto/janito:latest \
   janito --set-api-key="sk-your-key" --provider openai
@@ -99,7 +99,7 @@ You can also pass `--provider` / `--model` on the server command line
 docker run --rm -p 9090:9090 -v janito-config:/home/appuser/.config/janito \
   ghcr.io/joaompinto/janito:latest \
   janito --web --web-host 0.0.0.0 --web-port 9090 --no-web-open \
-    --provider openai --model gpt-6.1-sol
+    --provider openai --model gpt-6.2-sol
 ```
 
 Protect the UI with a bearer token (see [Web UI](web-ui.md)):

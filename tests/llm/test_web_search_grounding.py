@@ -26,7 +26,7 @@ class _Resp:
 
 
 def test_meta_models_declare_responses_only_web_search():
-    for model in ("muse-spark-1.3", "muse-spark-1.3-contributor"):
+    for model in ("muse-spark-1.3", "muse-wonder-1.0"):
         tools = get_provider("meta").tools(model, api_type="Responses")
         assert tools == [{"type": "web_search"}]
         assert get_provider("meta").tools(model, api_type="Completions") is None

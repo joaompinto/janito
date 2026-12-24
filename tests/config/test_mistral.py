@@ -65,9 +65,9 @@ if pytest is not None:
         from janito.providers.costing import get_provider_cost
         from janito.providers.mistral.cost import get_cost
 
-        # List rates (1.36 / 0.14 / 4.18) per 1M tokens.
-        assert get_cost("mistral-large-4", 1_000_000, 0, 0) == "1.360000$"
-        assert get_cost("mistral-large-4", 1_000_000, 0, 500_000) == "0.750000$"
+        # List rates (0.70 / 0.07 / 2.10) per 1M tokens.
+        assert get_cost("mistral-large-4", 1_000_000, 0, 0) == "0.700000$"
+        assert get_cost("mistral-large-4", 1_000_000, 0, 500_000) == "0.385000$"
         assert get_cost("bogus-model", 10, 10, 0) == "N/A"
         assert get_provider_cost("mistral", "mistral-large-4", 1000, 1000, 0) != "N/A"
         assert get_provider_cost("Mistral", "mistral-large-4", 1000, 1000, 0) != "N/A"

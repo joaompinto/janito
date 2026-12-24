@@ -3,9 +3,11 @@
 Rates source
 ------------
 The per-1M-token rates below were taken from the official OpenAI API
-pricing for the GPT-6 family (Sol, Luna, Astra, 6.1 Sol) and apply as of
-the verification date (2026-09-30).  OpenAI adjusts figures frequently, so
-cross-check the official rate card before relying on them.
+pricing page (https://developers.openai.com/api/docs/pricing) for the
+GPT-6 family (6.3 Astra, 6.2 Sol, 6.1 Terra, 6.1 Sol, 6 Sol, Luna, Astra)
+and apply as of the verification date (2026-12-22).  OpenAI adjusts
+figures frequently, so cross-check the official rate card before relying
+on them.
 
 High-context prompts
 --------------------
@@ -16,9 +18,10 @@ with the input rate, so they are also billed at 2x in high-context mode.
 
 Cache writes
 ------------
-OpenAI bills cache writes at 1.25x the uncached input rate.  The usage
-payload does not report cache-write token counts, so the estimate below
-covers input reads (cache miss + cache hit) and output only.
+OpenAI bills cache writes at 1.25x the uncached input rate (30-minute
+retention; 12-hour retention costs 2.5x).  The usage payload does not
+report cache-write token counts, so the estimate below covers input
+reads (cache miss + cache hit) and output only.
 """
 
 #: Per-1M-token rates (USD) keyed by model name:
@@ -26,13 +29,17 @@ covers input reads (cache miss + cache hit) and output only.
 #:
 #: OpenAI applies automatic prefix caching: repeated input tokens (a stable
 #: system prompt, a long document, few-shot examples) are billed at the much
-#: lower cache-read rate (10% of the input rate) instead of the cache-miss
-#: rate.  There is no peak-hour surcharge.
+#: lower cache-read rate instead of the cache-miss rate.  The cache-read
+#: rate is 5% of the input rate for the 6.1/6.2/6.3 generations (10% for
+#: gpt-6-sol / gpt-6-luna / gpt-6-astra).  There is no peak-hour surcharge.
 _MODEL_RATES: dict[str, tuple[float, float, float]] = {
     "gpt-6-sol": (2.00, 0.20, 10.00),
     "gpt-6-luna": (0.10, 0.01, 0.50),
     "gpt-6-astra": (10.00, 1.00, 50.00),
     "gpt-6.1-sol": (2.00, 0.10, 10.00),
+    "gpt-6.1-terra": (1.00, 0.05, 5.00),
+    "gpt-6.2-sol": (2.00, 0.10, 10.00),
+    "gpt-6.3-astra": (8.00, 0.40, 40.00),
 }
 
 #: Input-token count above which the whole request is billed as high-context

@@ -45,8 +45,8 @@ if pytest is not None:
 
     def test_openai_default_model():
         provider = Provider("openai")
-        assert provider.default_model() == "gpt-6.1-sol"
-        assert provider.model_config().data is provider.model_config("gpt-6.1-sol").data
+        assert provider.default_model() == "gpt-6.2-sol"
+        assert provider.model_config().data is provider.model_config("gpt-6.2-sol").data
 
     def test_provider_custom():
         p = Provider("custom")
@@ -152,7 +152,7 @@ if pytest is not None:
         from janito.llm_clients.openai.responses_state import stateless_mode
 
         monkeypatch.setattr(config_dir_mod, "_config_dir", tmp_path)
-        gc.set_config_value("openai.models.gpt-6.1-sol.stateless-mode", True)
+        gc.set_config_value("openai.models.gpt-6.2-sol.stateless-mode", True)
         assert Provider("openai").model_config().get("stateless_mode", False) is False
         assert stateless_mode("openai", None) is True
         assert get_provider("openai").model_config().get("stateless_mode", False) is False
@@ -235,20 +235,27 @@ if pytest is not None:
         assert get_provider_cost("alibaba", "qwen3.8-flash", 1_000_000, 1_000_000, 0) == "62.0\xa2"
         # Cached input tokens are billed at the implicit cache-hit rate.
         assert get_provider_cost("alibaba", "qwen3.8-flash", 1_000_000, 1_000_000, 500_000) == "55.3\xa2"
-        # Moonshot ships a cost module: kimi-k3 at $2.75 / $0.28 (cache
-        # hit) / $13.75 output per 1M tokens.
-        assert get_provider_cost("moonshot", "kimi-k3", 1_000_000, 1_000_000, 0) == "16.5$"
+        # Moonshot ships a cost module: kimi-k3 at $3.00 / $0.30 (cache
+        # hit) / $15.00 output per 1M tokens.
+        assert get_provider_cost("moonshot", "kimi-k3", 1_000_000, 1_000_000, 0) == "18.0$"
         # Cached input tokens are billed at the cache-hit rate.
-        assert get_provider_cost("moonshot", "kimi-k3", 1_000_000, 1_000_000, 500_000) == "15.3$"
+        assert get_provider_cost("moonshot", "kimi-k3", 1_000_000, 1_000_000, 500_000) == "16.6$"
         # Case-insensitive provider lookup.
-        assert get_provider_cost("Moonshot", "kimi-k3", 1_000_000, 1_000_000, 0) == "16.5$"
-        # Google ships a cost module: gemini-3.7-flash at $0.75 / $0.1875
-        # (context cache read) / $3.75 output per 1M tokens.
-        assert get_provider_cost("google", "gemini-3.7-flash", 1_000_000, 1_000_000, 0) == "4.5$"
+        assert get_provider_cost("Moonshot", "kimi-k3", 1_000_000, 1_000_000, 0) == "18.0$"
+        # Google ships a cost module: gemini-3.8-flash at $0.75 / $0.075
+        # (context cache read, promo through 2026-12-31) / $3.75 output per
+        # 1M tokens.
+        assert get_provider_cost("google", "gemini-3.8-flash", 1_000_000, 1_000_000, 0) == "4.5$"
         # Cached input tokens are billed at the context cache read rate.
-        assert get_provider_cost("google", "gemini-3.7-flash", 1_000_000, 1_000_000, 500_000) == "4.2$"
+        assert get_provider_cost("google", "gemini-3.8-flash", 1_000_000, 1_000_000, 500_000) == "4.2$"
         # Case-insensitive provider lookup.
-        assert get_provider_cost("Google", "gemini-3.7-flash", 1_000_000, 1_000_000, 0) == "4.5$"
+        assert get_provider_cost("Google", "gemini-3.8-flash", 1_000_000, 1_000_000, 0) == "4.5$"
+        # Gemini 4 Carbon at $4.00 / $0.20 (cache read) / $20.00 output.
+        assert get_provider_cost("google", "gemini-4-carbon", 1_000_000, 1_000_000, 0) == "24.0$"
+        # The deprecated argon alias bills at Carbon rates.
+        assert get_provider_cost("google", "gemini-4-argon", 1_000_000, 1_000_000, 0) == "24.0$"
+        # Gemini Helium at $1.50 / $0.075 (cache read) / $7.50 output.
+        assert get_provider_cost("google", "gemini-helium", 1_000_000, 1_000_000, 0) == "9.0$"
         # Z.ai ships a cost module: glm-5.3 at $1.40 / $0.26 (cache hit) /
         # $4.40 output per 1M tokens.
         assert get_provider_cost("zai", "glm-5.3", 1_000_000, 1_000_000, 0) == "5.8$"
@@ -256,11 +263,13 @@ if pytest is not None:
         assert get_provider_cost("zai", "glm-5.3", 1_000_000, 1_000_000, 500_000) == "5.2$"
         # Case-insensitive provider lookup.
         assert get_provider_cost("Zai", "glm-5.3", 1_000_000, 1_000_000, 0) == "5.8$"
-        # GLM-5.3-Flash (default) at the 50% launch-promo price: $0.075 /
-        # $0.015 (cache hit) / $0.25 output per 1M tokens.
-        assert get_provider_cost("zai", "glm-5.3-flash", 1_000_000, 1_000_000, 0) == "32.5\xa2"
+        # GLM-5.3-Flash (default) at the current list price: $0.15 /
+        # $0.03 (cache hit) / $0.50 output per 1M tokens.
+        assert get_provider_cost("zai", "glm-5.3-flash", 1_000_000, 1_000_000, 0) == "65.0\xa2"
         # Cached input tokens are billed at the cache-hit rate.
-        assert get_provider_cost("zai", "glm-5.3-flash", 1_000_000, 1_000_000, 500_000) == "29.5\xa2"
+        assert get_provider_cost("zai", "glm-5.3-flash", 1_000_000, 1_000_000, 500_000) == "59.0\xa2"
+        # GLM-5.4 shares the GLM-5.3 flagship rates.
+        assert get_provider_cost("zai", "glm-5.4", 1_000_000, 1_000_000, 0) == "5.8$"
         # Xiaomi ships a cost module.  Flash keeps the V2.5 rates: $0.14 /
         # $0.0028 (cache hit) / $0.28 output per 1M tokens; Pro and the
         # UltraSpeed variant bill at higher flagship rates.
@@ -314,20 +323,25 @@ if pytest is not None:
         assert get_provider_cost("meta", "muse-spark-1.3", 100_000, 1_000_000, 40_000) == "4.3$"
         # Case-insensitive provider lookup.
         assert get_provider_cost("Meta", "muse-spark-1.3", 100_000, 1_000_000, 0) == "4.4$"
-        # The contributor tier bills at $0.10 / $0.002 (cache hit) / $0.20
-        # per 1M tokens: 100k * $0.10 + 1M * $0.20 = 0.201 -> 21.0¢ (the
-        # adaptive format re-renders it).
-        assert get_provider_cost("meta", "muse-spark-1.3-contributor", 100_000, 1_000_000, 0) == "21.0¢"
-        # Anthropic ships a cost module: claude-sonnet-5-5 at $2 / $0.20 (cache
-        # hit) / $10 output per 1M tokens.
-        assert get_provider_cost("anthropic", "claude-sonnet-5-5", 1_000_000, 1_000_000, 0) == "12.0$"
+        # Meta's cheap tier (Muse Ember 1.1) bills at $0.07 / $0.002 (cache
+        # hit) / $0.35 per 1M tokens: 100k * $0.07 + 1M * $0.35 = 0.357 ->
+        # 35.7¢ (the adaptive format re-renders it).  Contributor mode was
+        # removed from Model API on 2026-12-16.
+        assert get_provider_cost("meta", "muse-ember-1.1", 100_000, 1_000_000, 0) == "35.7¢"
+        # Anthropic ships a cost module: claude-sonnet-5-6 at $2 / $0.10 (cache
+        # hit, 0.05x) / $10 output per 1M tokens.
+        assert get_provider_cost("anthropic", "claude-sonnet-5-6", 1_000_000, 1_000_000, 0) == "12.0$"
         # Cached input tokens are billed at the cache-hit rate.
-        assert get_provider_cost("anthropic", "claude-sonnet-5-5", 1_000_000, 1_000_000, 500_000) == "11.1$"
+        assert get_provider_cost("anthropic", "claude-sonnet-5-6", 1_000_000, 1_000_000, 500_000) == "11.1$"
         # Case-insensitive provider lookup.
-        assert get_provider_cost("Anthropic", "claude-sonnet-5-5", 1_000_000, 1_000_000, 0) == "12.0$"
-        # claude-opus-5-5 at $4 / $0.40 (cache hit) / $20 output per 1M tokens.
+        assert get_provider_cost("Anthropic", "claude-sonnet-5-6", 1_000_000, 1_000_000, 0) == "12.0$"
+        # claude-sonnet-5-5 shares the Sonnet 5.6 pricing.
+        assert get_provider_cost("anthropic", "claude-sonnet-5-5", 1_000_000, 1_000_000, 0) == "12.0$"
+        # claude-opus-5-6 at $4 / $0.20 (cache hit, 0.05x) / $20 output per 1M tokens.
+        assert get_provider_cost("anthropic", "claude-opus-5-6", 1_000_000, 1_000_000, 0) == "24.0$"
+        # claude-opus-5-5 shares the Opus 5.6 pricing.
         assert get_provider_cost("anthropic", "claude-opus-5-5", 1_000_000, 1_000_000, 0) == "24.0$"
-        # claude-fable-5-2 at $8 / $0.80 (cache hit) / $40 output per 1M tokens.
+        # claude-fable-5-2 at $8 / $0.20 (cache hit, 0.025x) / $40 output per 1M tokens.
         assert get_provider_cost("anthropic", "claude-fable-5-2", 1_000_000, 1_000_000, 0) == "48.0$"
         # claude-mythos-5-2 shares Fable 5.2 pricing.
         assert get_provider_cost("anthropic", "claude-mythos-5-2", 1_000_000, 1_000_000, 0) == "48.0$"
@@ -390,14 +404,14 @@ if pytest is not None:
         off_peak = datetime(2026, 8, 16, 12, 0, tzinfo=timezone.utc)
         # Anthropic also ignores is_reference (estimate unchanged).
         # 1M * $2 + 1M * $10 = 12.00.
-        assert anthropic_get_cost("claude-sonnet-5-5", 1_000_000, 1_000_000, 0, is_reference=True) == "12.000000$"
+        assert anthropic_get_cost("claude-sonnet-5-6", 1_000_000, 1_000_000, 0, is_reference=True) == "12.000000$"
         # Alibaba, Google, and MiniMax ignore is_reference (estimate unchanged).
         assert alibaba_get_cost("qwen3.8-max", 1_000_000, 1_000_000, 0, is_reference=True) == "8.000000$"
         assert alibaba_get_cost("qwen3.8-flash", 1_000_000, 1_000_000, 0, is_reference=True) == "0.620000$"
-        assert google_get_cost("gemini-3.7-flash", 1_000_000, 1_000_000, 0, is_reference=True) == "4.500000$"
+        assert google_get_cost("gemini-3.8-flash", 1_000_000, 1_000_000, 0, is_reference=True) == "4.500000$"
         assert minimax_get_cost("MiniMax-M3", 100_000, 100_000, 0, is_reference=True) == "0.150000$"
         # Moonshot also ignores is_reference (estimate unchanged).
-        assert moonshot_get_cost("kimi-k3", 1_000_000, 1_000_000, 0, is_reference=True) == "16.500000$"
+        assert moonshot_get_cost("kimi-k3", 1_000_000, 1_000_000, 0, is_reference=True) == "18.000000$"
         # OpenAI also ignores is_reference (estimate unchanged).
         # 1M input exceeds the 272K high-context threshold, so the whole
         # request is billed at 2x input ($0.20) / 1.5x output ($0.75):
@@ -409,8 +423,8 @@ if pytest is not None:
         # Z.ai also ignores is_reference (estimate unchanged).
         # 1M * $1.40 + 1M * $4.40 = 5.80.
         assert zai_get_cost("glm-5.3", 1_000_000, 1_000_000, 0, is_reference=True) == "5.800000$"
-        # GLM-5.3-Flash: 1M * $0.075 + 1M * $0.25 = 0.325.
-        assert zai_get_cost("glm-5.3-flash", 1_000_000, 1_000_000, 0, is_reference=True) == "0.325000$"
+        # GLM-5.3-Flash: 1M * $0.15 + 1M * $0.50 = 0.65.
+        assert zai_get_cost("glm-5.3-flash", 1_000_000, 1_000_000, 0, is_reference=True) == "0.650000$"
         # DeepSeek bills reference requests at the peak rates (double the
         # off-peak: (0.15 + 0.60) * 2 = 1.50) and omits the rate-band suffix.
         assert (

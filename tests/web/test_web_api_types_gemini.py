@@ -94,10 +94,10 @@ def test_gemini_build_call_kwargs_converts_history_and_tools():
             },
         }
     ]
-    kwargs = gemini.build_call_kwargs("gemini-3.7-flash", messages, tools, _cfg(thinking=False), None, None, "high")
+    kwargs = gemini.build_call_kwargs("gemini-3.8-flash", messages, tools, _cfg(thinking=False), None, None, "high")
     # The OpenAI chat shape is converted to Gemini contents; the leading
     # system message is folded into the top-level system_instruction.
-    assert kwargs["model"] == "gemini-3.7-flash"
+    assert kwargs["model"] == "gemini-3.8-flash"
     assert kwargs["contents"] == [{"role": "user", "parts": [{"text": "Hello"}]}]
     assert kwargs["config"]["system_instruction"] == "Be helpful."
     assert kwargs["config"]["thinking_config"] == {"thinking_level": "high"}
@@ -118,7 +118,7 @@ def test_gemini_build_call_kwargs_omits_tools_when_none():
     from janito.llm_adapters import gemini
 
     kwargs = gemini.build_call_kwargs(
-        "gemini-3.7-flash",
+        "gemini-3.8-flash",
         [{"role": "user", "content": "Hello"}],
         None,
         _cfg(thinking=False),
@@ -239,7 +239,7 @@ def test_gemini_stream_turn_events_consumes_sync_stream(monkeypatch):
 
     handle = _FakeClient()
     kwargs = build_call_kwargs(
-        "gemini-3.7-flash",
+        "gemini-3.8-flash",
         [{"role": "user", "content": "hi"}],
         None,
         _cfg(thinking=False),

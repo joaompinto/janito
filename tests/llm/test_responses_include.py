@@ -24,7 +24,7 @@ from janito.providers.registry import get_provider
 def test_meta_models_declare_stateless_and_include():
     found = get_provider("meta")
     assert found is not None
-    for model in ("muse-spark-1.3", "muse-spark-1.3-contributor"):
+    for model in ("muse-spark-1.3", "muse-wonder-1.0"):
         assert bool(found.model_config(model).get("stateless_mode", False)) is True
         assert found.model_config(model).get("responses_include") == ["reasoning.encrypted_content"]
 

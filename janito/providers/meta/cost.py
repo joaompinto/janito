@@ -3,33 +3,36 @@
 Rates source
 ------------
 The per-1M-token rates below are based on the official Meta Model API
-pricing published on the Muse Spark model page
-(https://developer.meta.com/ai/models/muse-spark/) and apply as of the
-verification date.  Meta bills pay-as-you-go per million tokens, with a
-discounted cached-input read rate.
+pricing page (https://dev.meta.ai/docs/pricing-rate-limits, last verified
+2026-12-22) and apply as of the verification date.  Meta bills
+pay-as-you-go per million tokens, with a discounted cached-input read
+rate.
 
-Standard and contributor tiers
-------------------------------
-``muse-spark-1.3`` is the standard tier; ``muse-spark-1.3-contributor`` is
-the cheaper contributor tier (its data is used to improve Meta's
-products).  The two tiers bill at very different rates, so both are
-declared here:
+Contributor mode removed
+------------------------
+Contributor mode is no longer available on Model API: the contributor
+variants (``muse-spark-1.3-contributor``, ``muse-spark-1.2-contributor``)
+were removed on 2026-12-16 and requests to them fail.  Only Standard-mode
+rates are declared here:
 
-===========  ============  ==========  ==========
-model        input (1M)    cached(1M)  output(1M)
-===========  ============  ==========  ==========
-muse-spark-1.3           $1.25      $0.15        $4.25
-muse-spark-1.3-contributor  $0.10   $0.002       $0.20
-muse-wonder-1.0          $4.00      $0.20       $20.00
-===========  ============  ==========  ==========
+=================  ============  ==========  ==========
+model              input (1M)    cached(1M)  output(1M)
+=================  ============  ==========  ==========
+muse-spark-1.3     $1.25         $0.15       $4.25
+muse-wonder-1.0    $4.00         $0.20       $20.00
+muse-ember-1.1     $0.07         $0.002      $0.35
+=================  ============  ==========  ==========
+
+Muse Wonder, Muse Spark and Muse Ember 1.1 have no long-context premium:
+the same rate applies at any context length.
 """
 
 #: Per-1M-token rates (USD) keyed by model name:
 #: ``(input cache miss, input cache hit, output)``.
 _MODEL_RATES: dict[str, tuple[float, float, float]] = {
     "muse-spark-1.3": (1.25, 0.15, 4.25),
-    "muse-spark-1.3-contributor": (0.10, 0.002, 0.20),
     "muse-wonder-1.0": (4.00, 0.20, 20.00),
+    "muse-ember-1.1": (0.07, 0.002, 0.35),
 }
 
 

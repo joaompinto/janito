@@ -3,12 +3,11 @@
 Rates source
 ------------
 The per-1M-token rates below are the list prices from the official Mistral
-pricing page at https://docs.mistral.ai/getting-started/pricing/
-(last verified 2026-10-09) and apply as of the verification date.  Mistral
-announced a 50% launch discount for 2 weeks after the Large 4 release, so
-the page shows sale rates struck against these list rates; the list rates
-are used here as the stable default.  Mistral adjusts figures frequently,
-so cross-check that page before relying on them.
+pricing page at https://docs.mistral.ai/inference/pricing
+(last verified 2026-12-22) and apply as of the verification date.  Mistral
+Large 4 (v26.10) is priced at $0.70 input / $0.07 cached input / $2.10
+output per 1M tokens.  Mistral adjusts figures frequently, so cross-check
+that page before relying on them.
 
 Prompt caching
 --------------
@@ -20,7 +19,7 @@ cache-miss rate.
 #: Per-1M-token rates (USD) keyed by model name:
 #: ``(input cache miss, input cache hit, output)``.
 _MODEL_RATES: dict[str, tuple[float, float, float]] = {
-    "mistral-large-4": (1.36, 0.14, 4.18),
+    "mistral-large-4": (0.70, 0.07, 2.10),
 }
 
 

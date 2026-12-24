@@ -4,8 +4,10 @@ Rates source
 ------------
 The per-1M-token rates below were taken from the official DeepSeek rate
 card at https://api-docs.deepseek.com/quick_start/pricing (last verified
-2026-09-10) and apply as of the verification date.  DeepSeek adjusts
+2026-12-22) and apply as of the verification date.  DeepSeek adjusts
 figures frequently, so cross-check that page before relying on them.
+``deepseek-flash`` is served by DeepSeek-V4.1-Flash-1214 (the legacy
+``deepseek-v4-flash`` names route to it and bill at the Flash price).
 
 Peak/off-peak
 -------------
@@ -15,9 +17,11 @@ other hours are off-peak), so the estimate applies the off-peak rates
 outside those windows and double rates inside them.
 
 The peak/off-peak split only applies on weekdays (Monday to Friday in
-Beijing Time).  On weekends (Saturday and Sunday in Beijing Time) the
-peak-hour divisions no longer apply: every call is charged uniformly at
-the off-peak rate for the whole day.
+Beijing Time), excluding Chinese public holidays.  On weekends (Saturday
+and Sunday in Beijing Time) and Chinese public holidays the peak-hour
+divisions no longer apply: every call is charged uniformly at the
+off-peak rate for the whole day.  The holiday calendar is not modelled
+here, so estimates on a weekday public holiday may overstate the cost.
 
 Reference requests
 ------------------

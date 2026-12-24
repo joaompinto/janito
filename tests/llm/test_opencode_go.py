@@ -188,7 +188,7 @@ def test_cost_applies_context_tier_to_whole_request():
 
 
 def test_free_models_cost_nothing():
-    assert get_provider_cost_value("opencode-go", "beam-free", 1_000_000, 1_000_000, 0) == 0.0
+    assert get_provider_cost_value("opencode-go", "beam-contributor", 1_000_000, 1_000_000, 0) == 0.0
 
 
 def test_unknown_model_cost_is_na():

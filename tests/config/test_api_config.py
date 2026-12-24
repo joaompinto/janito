@@ -118,7 +118,7 @@ def test_build_api_config_gemini_api_type_selects_native_endpoint():
         "google": "sk-test-google",
     }.items():
         set_api_key(_provider, _key)
-    config = build_api_config(api_type="Gemini", cli_provider="google", cli_model="gemini-3.7-flash")
+    config = build_api_config(api_type="Gemini", cli_provider="google", cli_model="gemini-3.8-flash")
     assert config.base_url == "https://generativelanguage.googleapis.com"
     assert config.api_key == "sk-test-google"  # pragma: allowlist secret
 

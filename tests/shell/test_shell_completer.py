@@ -19,6 +19,7 @@ import pytest
 from prompt_toolkit.completion import CompleteEvent
 from prompt_toolkit.document import Document
 
+from janito.providers.registry import get_provider
 from janito.shell.completer import CommandCompleter
 
 
@@ -257,11 +258,11 @@ if pytest is not None:
 
     def test_model_argument_completes_prefix():
         names = _arg_completer_completions_for("/model gpt", provider="openai")
-        assert names == ["gpt-6-astra", "gpt-6-luna", "gpt-6-sol", "gpt-6.1-sol"]
+        assert names == sorted(get_provider("openai").model_names())
 
     def test_model_argument_complete_prefix_case_insensitive():
         names = _arg_completer_completions_for("/model GPT", provider="openai")
-        assert names == ["gpt-6-astra", "gpt-6-luna", "gpt-6-sol", "gpt-6.1-sol"]
+        assert names == sorted(get_provider("openai").model_names())
 
     def test_model_argument_command_case_insensitive():
         names = _arg_completer_completions_for("/MODEL deep", provider="deepseek")
@@ -288,7 +289,7 @@ if pytest is not None:
 
     def test_model_argument_leading_whitespace_still_completes():
         names = _arg_completer_completions_for("  /model gpt", provider="openai")
-        assert names == ["gpt-6-astra", "gpt-6-luna", "gpt-6-sol", "gpt-6.1-sol"]
+        assert names == sorted(get_provider("openai").model_names())
 
     def test_model_argument_completion_meta():
         from janito.shell import InteractiveShell
@@ -296,7 +297,7 @@ if pytest is not None:
         shell = InteractiveShell(model="test-model", no_history=True, provider="openai")
         doc = Document("/model gpt", cursor_position=len("/model gpt"))
         completions = list(shell.session.completer.get_completions(doc, CompleteEvent()))
-        assert len(completions) == 4
+        assert len(completions) == len(get_provider("openai").model_names())
         assert completions[0].start_position == -len("gpt")
         meta = completions[0].display_meta
         assert "argument" in "".join(part[1] for part in meta)

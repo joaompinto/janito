@@ -154,7 +154,7 @@ def test_unknown_alias_uses_web_fallback_and_no_assumed_window():
 
 @pytest.mark.parametrize(
     ("model", "expected_output"),
-    [("gemini-3.8-flash", 65_536), ("gemini-4-argon", 46_528)],
+    [("gemini-3.8-flash", 65_536), ("gemini-4-carbon", 46_528)],
 )
 def test_gemini_budgets_follow_model_limits(model, expected_output):
     context = request_context_for("google", model, 65_536, 0)

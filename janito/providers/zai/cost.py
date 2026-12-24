@@ -3,16 +3,15 @@
 Rates source
 ------------
 The per-1M-token rates below were taken from the official Z.ai pricing page
-at https://docs.z.ai/guides/overview/pricing (last verified 2026-08-28) and
+at https://docs.z.ai/guides/overview/pricing (last verified 2026-12-22) and
 apply as of the verification date.  Z.ai adjusts figures frequently, so
 cross-check that page before relying on them.
 
-GLM-5.3-Flash launch promotion
-------------------------------
-GLM-5.3-Flash is billed at a 50% discount off the list price (input $0.15,
-cached input $0.03, output $0.50 per 1M tokens) until 2026-09-09 24:00
-(UTC+8).  The rates below reflect the discounted price; re-check the
-pricing page once the promotion ends.
+GLM-5.3-Flash
+-------------
+The 50% launch promotion ended on 2026-09-09; the rates below are the
+current list prices (input $0.15, cached input $0.03, output $0.50 per 1M
+tokens).
 
 Prompt caching
 --------------
@@ -31,9 +30,10 @@ it does not contribute to the estimate.  There is no peak-hour surcharge.
 #: storage is "Limited-time Free" per the official pricing page, so it does
 #: not contribute to the estimate.
 _MODEL_RATES: dict[str, tuple[float, float, float]] = {
-    "glm-5.3-flash": (0.075, 0.015, 0.25),
+    "glm-5.3-flash": (0.15, 0.03, 0.50),
     "glm-5.3-flashx": (0.37, 0.075, 1.25),
     "glm-5.3": (1.40, 0.26, 4.40),
+    "glm-5.4": (1.40, 0.26, 4.40),
 }
 
 

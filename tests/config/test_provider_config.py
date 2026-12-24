@@ -222,11 +222,11 @@ if pytest is not None:
         model *within* the provider instead of the whole provider entry."""
         # model=None returns the full provider entry.
         info = get_provider_config("openai")
-        assert info["default_model"] == "gpt-6.1-sol"
+        assert info["default_model"] == "gpt-6.2-sol"
         assert get_provider_config("openai") == info
         # model given returns that model's entry inside the provider.
-        model_info = get_provider_config("openai", "gpt-6.1-sol")
-        assert model_info == info["models"]["gpt-6.1-sol"]
+        model_info = get_provider_config("openai", "gpt-6.2-sol")
+        assert model_info == info["models"]["gpt-6.2-sol"]
         assert model_info["max_output_tokens"] == 128000
         # Case-insensitive provider lookup works with a model too.
         assert get_provider_config("MiniMax", "MiniMax-M3")["thinking"] == {"type": "adaptive"}
@@ -235,7 +235,7 @@ if pytest is not None:
         assert get_provider_config("openai", "no-such-model") is None
         # Unknown provider -> None.
         assert get_provider_config("bogus") is None
-        assert get_provider_config("bogus", "gpt-6.1-sol") is None
+        assert get_provider_config("bogus", "gpt-6.2-sol") is None
         # The "custom" provider has no built-in models.
         assert get_provider_config("custom", "any-model") is None
 
@@ -286,8 +286,8 @@ if pytest is not None:
     def test_anthropic_provider():
         info = get_provider_config("anthropic")
         assert info is not None
-        assert info["default_model"] == "claude-sonnet-5-5"
-        model_entry = info["models"]["claude-sonnet-5-5"]
+        assert info["default_model"] == "claude-sonnet-5-6"
+        model_entry = info["models"]["claude-sonnet-5-6"]
         assert model_entry["max_input_tokens"] == 1000000
         assert model_entry["max_output_tokens"] == 128000
         assert info["endpoint"] == "https://api.anthropic.com/v1/"
@@ -303,13 +303,15 @@ if pytest is not None:
         # Case-insensitive lookup.
         assert get_provider_config("Anthropic")["endpoint"] == "https://api.anthropic.com/v1/"
         assert get_base_url_from_provider("anthropic") == "https://api.anthropic.com/v1/"
-        assert get_default_model_from_provider("anthropic") == "claude-sonnet-5-5"
+        assert get_default_model_from_provider("anthropic") == "claude-sonnet-5-6"
         assert get_default_max_input_tokens_from_provider("anthropic") == 1000000
         assert get_default_max_output_tokens_from_provider("anthropic") == 128000
         assert get_default_api_type_from_provider("anthropic") == "Completions"
         # Other built-in models share API types and token limits.
         for name, max_input, max_output in (
+            ("claude-opus-5-6", 1000000, 128000),
             ("claude-opus-5-5", 1000000, 128000),
+            ("claude-sonnet-5-5", 1000000, 128000),
             ("claude-fable-5-2", 1000000, 128000),
             ("claude-mythos-5-2", 1000000, 128000),
             ("claude-haiku-5-5", 1000000, 128000),
@@ -351,26 +353,20 @@ if pytest is not None:
         assert "thinking" not in model_entry
         assert "preserve_thinking" not in model_entry
         assert get_default_reasoning_effort_from_provider("meta") == "medium"
-        # The contributor tier ships the same model capabilities under a
-        # separate model ID; only the pricing differs.
-        contributor_entry = info["models"]["muse-spark-1.3-contributor"]
-        assert contributor_entry["supported_api_types"] == ["Responses", "Completions"]
-        assert contributor_entry["default_api_type"] == "Responses"
-        assert contributor_entry["stateless_mode"] is True
-        assert contributor_entry["responses_include"] == ["reasoning.encrypted_content"]
-        assert contributor_entry["max_input_tokens"] == 1048576
+        # The contributor tier was removed from Model API on 2026-12-16
+        # (requests to it fail), so it is no longer part of the catalog.
+        assert "muse-spark-1.3-contributor" not in info["models"]
         # Case-insensitive lookups.
         assert get_provider_config("Meta")["endpoint"] == "https://api.meta.ai/v1"
         assert get_base_url_from_provider("meta") == "https://api.meta.ai/v1"
         assert get_default_model_from_provider("meta") == "muse-spark-1.3"
         assert get_default_max_input_tokens_from_provider("meta") == 1048576
-        assert get_default_max_input_tokens_from_provider("meta", "muse-spark-1.3-contributor") == 1048576
 
     def test_google_provider():
         info = get_provider_config("google")
         assert info is not None
         assert info["default_model"] == "gemini-3.8-flash"
-        model_entry = info["models"]["gemini-3.7-flash"]
+        model_entry = info["models"]["gemini-3.8-flash"]
         assert model_entry["max_input_tokens"] == 1048576  # 1M (2**20)
         assert model_entry["max_output_tokens"] == 65536
         assert info["endpoint"] == "https://generativelanguage.googleapis.com/v1beta/openai/"
@@ -449,7 +445,7 @@ if pytest is not None:
 
     def test_default_model_and_max_tokens():
         # Providers expose built-in default models / max tokens.
-        assert get_default_model_from_provider("openai") == "gpt-6.1-sol"
+        assert get_default_model_from_provider("openai") == "gpt-6.2-sol"
         assert get_default_model_from_provider("alibaba") == "qwen4-max"
         assert get_default_max_input_tokens_from_provider("openai") == 1050000
         assert get_default_max_output_tokens_from_provider("openai") == 128000
@@ -527,11 +523,20 @@ if pytest is not None:
         assert get_default_reasoning_effort_from_provider("Alibaba", "qwen3.8-max") == "medium"
         assert get_supported_reasoning_efforts_from_provider("DeepSeek") is not None
         assert get_supported_reasoning_efforts_from_provider("Moonshot") is not None
-        # The OpenAI GPT models declare reasoning levels too
-        # (low/medium/high), with medium as the built-in default.
+        # The OpenAI GPT models declare reasoning levels too.  The default
+        # (gpt-6.2-sol) uses the extended scale (low/medium/high/xhigh/max)
+        # with medium as the built-in default; the earlier GPT-6 generation
+        # keeps the standard low/medium/high scale.
         assert get_default_reasoning_effort_from_provider("openai") == "medium"
         assert get_supported_reasoning_efforts_from_provider("openai") is not None
         assert [entry["effort"] for entry in get_supported_reasoning_efforts_from_provider("openai")] == [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+        ]
+        assert [entry["effort"] for entry in get_supported_reasoning_efforts_from_provider("openai", "gpt-6-sol")] == [
             "low",
             "medium",
             "high",
@@ -553,15 +558,6 @@ if pytest is not None:
         for entry in get_supported_reasoning_efforts_from_provider("meta"):
             assert "effort" in entry
             assert "description" in entry
-        # The contributor-tier model declares the same levels.
-        supported = get_supported_reasoning_efforts_from_provider("meta", "muse-spark-1.3-contributor")
-        assert supported is not None
-        assert [entry["effort"] for entry in supported] == [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-        ]
         # Providers without configurable reasoning expose None.
         assert get_default_reasoning_effort_from_provider("custom") is None
         # Unknown provider returns None.
@@ -1072,11 +1068,11 @@ if pytest is not None:
         # OpenAI's built-in default is False (server-side); force stateless
         # on via a model-scoped config override (stored under
         # providers.openai.models.<model>.stateless-mode).
-        gc.set_config_value("openai.models.gpt-6.1-sol.stateless-mode", True)
+        gc.set_config_value("openai.models.gpt-6.2-sol.stateless-mode", True)
         assert get_stateless_mode_from_provider("openai") is True
 
         # Clearing the override falls back to the built-in default.
-        gc.unset_config_value("openai.models.gpt-6.1-sol.stateless-mode")
+        gc.unset_config_value("openai.models.gpt-6.2-sol.stateless-mode")
         assert get_stateless_mode_from_provider("openai") is False
 
         # DeepSeek's built-in default is True (stateless); force server-side

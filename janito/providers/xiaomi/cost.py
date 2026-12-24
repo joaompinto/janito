@@ -3,11 +3,12 @@
 Rates source
 ------------
 The per-1M-token rates below are the official Xiaomi pricing for the
-MiMo-V2.6 series (international, USD, per 1M tokens).  MiMo-V2.6-Flash
-keeps the previous V2.5 rates ($0.14 input cache miss, $0.0028 input
-cache hit, $0.28 output); MiMo-V2.6-Pro and the UltraSpeed variant bill
-at higher flagship rates.  Xiaomi adjusts figures frequently, so
-cross-check the official rate card before relying on them.
+MiMo-V2.6 series (international, USD, per 1M tokens;
+https://mimo.mi.com/docs/price/pay-as-you-go, last verified 2026-12-22).
+MiMo-V2.6-Flash keeps the previous V2.5 rates ($0.14 input cache miss,
+$0.0028 input cache hit, $0.28 output); MiMo-V2.6-Pro and the UltraSpeed
+variant bill at higher flagship rates.  Xiaomi adjusts figures
+frequently, so cross-check the official rate card before relying on them.
 
 Prompt caching
 --------------

@@ -139,7 +139,7 @@ if pytest is not None:
 
     def test_usage_line_cost_google_provider():
         """Google Gemini usage calculates cost using google.cost module."""
-        parts = _cost_usage_line("google", "gemini-3.7-flash", 1_000_000, 1_000_000, 0)
+        parts = _cost_usage_line("google", "gemini-3.8-flash", 1_000_000, 1_000_000, 0)
         assert parts["Cost"] == format_cost(4.5)
 
     def test_usage_line_cost_minimax_provider():

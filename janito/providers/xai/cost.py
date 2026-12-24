@@ -3,13 +3,13 @@
 Rates source
 ------------
 The per-1M-token rates below were taken from the official xAI pricing
-tables at https://docs.x.ai/developers/models (last verified 2026-08-18)
-and apply as of the verification date.  xAI adjusts figures frequently,
-so cross-check that page before relying on them.
+tables at https://docs.grok.com/developers/pricing (last verified
+2026-12-22) and apply as of the verification date.  xAI adjusts figures
+frequently, so cross-check that page before relying on them.
 
 Long-context prompts
 --------------------
-Requests whose input exceeds 200K tokens are billed at 2x the standard
+Requests whose input reaches 200K tokens are billed at 2x the standard
 rates ($4.00/1M input, $1.00/1M cached input, $12.00/1M output) for the
 **whole** request -- not just the portion above the threshold.  Cached-input
 reads scale with the input rate, so they are also billed at 2x ($1.00/1M)
@@ -32,10 +32,11 @@ cache-miss rate.  There is no peak-hour surcharge.
 #: cache-miss rate.  There is no peak-hour surcharge.
 _MODEL_RATES: dict[str, tuple[float, float, float]] = {
     "grok-4.6": (2.00, 0.50, 6.00),
+    "grok-4.7": (2.00, 0.50, 6.00),
 }
 
-#: Input-token count above which the whole request is billed as long-context
-#: (2x input / 2x output).  Requests at or below this count use the
+#: Input-token count at/above which the whole request is billed as
+#: long-context (2x input / 2x output).  Requests below this count use the
 #: standard rates.
 _LONG_CONTEXT_INPUT_TOKENS = 200_000
 
@@ -70,7 +71,7 @@ def get_cost(
     if rates is None:
         return "N/A"
     input_miss, input_hit, output_rate = rates
-    if input > _LONG_CONTEXT_INPUT_TOKENS:
+    if input >= _LONG_CONTEXT_INPUT_TOKENS:
         input_multiplier, output_multiplier = _LONG_CONTEXT_MULTIPLIERS
         input_miss *= input_multiplier
         input_hit *= input_multiplier

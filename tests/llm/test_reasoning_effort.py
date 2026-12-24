@@ -237,7 +237,7 @@ if pytest is not None:
         config = build_api_config(
             api_type="Completions",
             cli_provider="google",
-            cli_model="gemini-3.7-flash",
+            cli_model="gemini-3.8-flash",
             reasoning_effort="medium",
             thinking=True,
             use_mcp=False,
@@ -257,7 +257,7 @@ if pytest is not None:
         fake_run = _fake_run_returns("hi")
         config = make_config(
             provider="google",
-            model="gemini-3.7-flash",
+            model="gemini-3.8-flash",
             reasoning_effort="high",
             use_mcp=False,
         )
@@ -311,7 +311,7 @@ if pytest is not None:
             def effective_tools_for(self, api_type):
                 return None
 
-        kwargs = build_call_kwargs("gemini-3.7-flash", _Cfg(), 1000, None, None)
+        kwargs = build_call_kwargs("gemini-3.8-flash", _Cfg(), 1000, None, None)
         extra_body = kwargs.get("extra_body")
         assert not extra_body or "enable_thinking" not in extra_body
         assert not extra_body or "extra_body" not in extra_body
@@ -328,7 +328,7 @@ if pytest is not None:
             def effective_tools_for(self, api_type):
                 return None
 
-        kwargs = build_call_kwargs("gemini-3.7-flash", _Cfg(), 1000, None, "medium")
+        kwargs = build_call_kwargs("gemini-3.8-flash", _Cfg(), 1000, None, "medium")
         assert kwargs["reasoning_effort"] == "medium"
 
     def test_build_call_kwargs_omits_thinking_when_off():

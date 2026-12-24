@@ -212,7 +212,7 @@ if pytest is not None:
         config = make_config(
             api_type="Gemini",
             provider="google",
-            model="gemini-3.7-flash",
+            model="gemini-3.8-flash",
             base_url="https://generativelanguage.googleapis.com",
         )
         with pytest.raises(RuntimeError) as exc:
@@ -235,7 +235,7 @@ if pytest is not None:
         config = make_config(
             api_type="Gemini",
             provider="google",
-            model="gemini-3.7-flash",
+            model="gemini-3.8-flash",
             base_url="https://generativelanguage.googleapis.com",
         )
         client = gemini_api.GeminiClient(config)
@@ -259,14 +259,14 @@ if pytest is not None:
             }
         ]
         kwargs = _build_call_kwargs(
-            "gemini-3.7-flash",
+            "gemini-3.8-flash",
             [{"role": "user", "content": "hi"}],
             65536,
             "Be terse",
             "high",
             schemas,
         )
-        assert kwargs["model"] == "gemini-3.7-flash"
+        assert kwargs["model"] == "gemini-3.8-flash"
         assert kwargs["contents"] == [{"role": "user", "parts": [{"text": "hi"}]}]
         config = kwargs["config"]
         assert config["system_instruction"] == "Be terse"
@@ -289,7 +289,7 @@ if pytest is not None:
         from janito.llm_adapters.gemini import _build_call_kwargs
 
         kwargs = _build_call_kwargs(
-            "gemini-3.7-flash",
+            "gemini-3.8-flash",
             [{"role": "user", "content": "hi"}],
             1000,
             None,
@@ -502,7 +502,7 @@ if pytest is not None:
 
         client = _FakeClient()
         call_kwargs = {
-            "model": "gemini-3.7-flash",
+            "model": "gemini-3.8-flash",
             "contents": [{"role": "user", "parts": [{"text": "hi"}]}],
             "config": {"max_output_tokens": 1000},
         }
@@ -539,7 +539,7 @@ if pytest is not None:
 
         client = _FakeClient()
         call_kwargs = {
-            "model": "gemini-3.7-flash",
+            "model": "gemini-3.8-flash",
             "contents": [{"role": "user", "parts": [{"text": "list files"}]}],
             "config": {"max_output_tokens": 1000},
         }
@@ -607,7 +607,7 @@ if pytest is not None:
             }
         ]
         call_kwargs = {
-            "model": "gemini-3.7-flash",
+            "model": "gemini-3.8-flash",
             "contents": [{"role": "user", "parts": [{"text": "hi"}]}],
             "config": {"max_output_tokens": 1000, "tools": existing},
         }
@@ -631,7 +631,7 @@ if pytest is not None:
 
         client = _FakeClient()
         call_kwargs = {
-            "model": "gemini-3.7-flash",
+            "model": "gemini-3.8-flash",
             "contents": [{"role": "user", "parts": [{"text": "hi"}]}],
             "config": {"max_output_tokens": 1000, "tools": [{"google_search": {}}]},
         }
