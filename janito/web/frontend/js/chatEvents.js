@@ -225,9 +225,6 @@ window.ChatEventsMixin = {
             return;
         }
 
-        // F2 may already have removed the assistant row locally.
-        if (event.type === 'cancelled') store.pendingPrompts.splice(0);
-
         // Server greets us on connect with a tools summary. This arrives
         // before any assistant message exists, so handle it up front.
         if (event.type === 'session_start') {
@@ -262,8 +259,8 @@ window.ChatEventsMixin = {
             return;
         }
 
-        // Every other event needs an in-flight assistant message.
-        if (!store.current && event.type !== 'error') return;
+        // A stop may be acknowledged between turns, after the last row closed.
+        if (!store.current && event.type !== 'error' && event.type !== 'cancelled') return;
 
         const handler = CHAT_EVENT_HANDLERS[event.type];
         if (!handler) return;

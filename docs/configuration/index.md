@@ -13,10 +13,12 @@ Learn how to configure janito for your needs.
 janito stores your configuration in `~/.config/janito/`. The main configuration file is `~/.config/janito/config.json`.
 
 > **Automatic migration:** if an older `~/.janito/` directory exists, janito
-> moves its contents to `~/.config/janito/` automatically on the next startup
-> (when no `-c`/`--config-dir` override is given). Existing files in the new
-> directory are never overwritten; conflicting legacy files are left in
-> `~/.janito/`.
+> moves configuration to `~/.config/janito/` on startup unless you specify
+> `-c`/`--config-dir`. Existing destination files are never overwritten.
+> Conflicting files and home-directory workspace data (`session.json`,
+> `sessions/`, `history.log`, `changes.jsonl` and `codesearch.db`) stay in
+> `~/.janito/`. This keeps `janito -C` working from your home directory.
+> Relative symlinks are adjusted to keep pointing to their targets.
 
 > **Custom config directory:** Use `-c`/`--config-dir <dir>` to store *all* config
 > (config, auth, secrets, MCP services and skills) in a different directory

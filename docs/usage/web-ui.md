@@ -212,7 +212,10 @@ The server prints the URL it's listening on, then opens your default browser
   saves a separate follow-up until the current response, including steering,
   completes. Follow-ups run in submission order. Pending messages are shown
   above the input for their own conversation; they are not persisted until
-  they start, so keep the page open. Stop or an error clears pending messages.
+  they start, so keep the page open. Stop, an error, or a lost connection
+  clears pending messages and rolls back the unfinished turn. After reconnecting,
+  check the restored conversation before resending anything. Tools that already
+  started may have changed files.
 - **Keyboard shortcuts** — Enter sends when idle and steers while busy;
   Ctrl/Cmd+Enter queues while busy (sends normally when idle); Shift+Enter
   inserts a newline. Ctrl+C stops the active turn; F2 clears the conversation.

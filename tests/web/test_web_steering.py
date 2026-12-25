@@ -9,11 +9,13 @@ import pytest
 
 pytest.importorskip("fastapi")
 
+from fastapi import WebSocketDisconnect
 from janito.web.backend.agent import loop
 from janito.web.backend.config import WebServerConfig
 from janito.web.backend.events import DoneEvent, ErrorEvent, TokenEvent, ToolResultEvent
 from janito.web.backend.routers import chat, chat_helpers
-from janito.web.backend.session import ConversationSession
+from janito.web.backend.session import ConversationSession, SessionManager
+from janito.web.backend.session_store import load_session
 
 
 @pytest.mark.parametrize("arrival", ["before_model", "during_model", "during_tool"])
@@ -198,6 +200,55 @@ def test_cancel_clears_both_inboxes_and_rolls_back_only_the_current_turn():
         assert ws.send_json.await_args.args[0]["type"] == "cancelled"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("disconnect", ["receive", "send", "cancel_ack", "after_done"])
+def test_disconnect_preserves_only_completed_turns_and_drops_both_inboxes(disconnect, tmp_path, monkeypatch):
+    monkeypatch.setenv("JANITO_SESSIONS_DIR", str(tmp_path))
+
+    async def run():
+        previous = [{"role": "user", "content": "prior"}, {"role": "assistant", "content": "keep"}]
+        session = ConversationSession(session_id="s1", messages=previous.copy(), history_turns=[0])
+        pending, steering = ["later"], ["change"]
+        sent = []
+        ready = asyncio.Event()
+        sessions = SessionManager(WebServerConfig())
+
+        async def receive():
+            await ready.wait()
+            if disconnect == "cancel_ack":
+                return json.dumps({"type": "cancel"})
+            raise WebSocketDisconnect()
+
+        async def send(event):
+            sent.append(event["type"])
+            if disconnect == "send" or event["type"] == "cancelled":
+                raise WebSocketDisconnect()
+            ready.set()
+
+        async def stream(prompt, messages, **kwargs):
+            messages.append({"role": "user", "content": prompt})
+            if disconnect == "after_done":
+                messages.append({"role": "assistant", "content": "done"})
+                yield DoneEvent(full_content="done", message_count=len(messages))
+                return
+            yield TokenEvent(content="partial")
+            await asyncio.Event().wait()
+
+        ws = SimpleNamespace(receive_text=receive, send_json=send)
+        with pytest.raises(WebSocketDisconnect):
+            await chat_helpers._run_prompt_turn(
+                session, ws, "current", WebServerConfig(), pending, sessions,
+                stream_fn=stream, steering_prompts=steering,
+            )
+        assert pending == steering == []
+        assert session.messages[:2] == previous
+        assert len(session.messages) == (4 if disconnect == "after_done" else 2)
+        assert session.history_turns == ([0, 2] if disconnect == "after_done" else [0])
+        assert "error" not in sent
+        assert load_session(session.session_id)["messages"] == session.messages
+
+    asyncio.run(asyncio.wait_for(run(), timeout=2))
 
 
 def test_agent_error_rolls_back_and_does_not_execute_pending_messages():

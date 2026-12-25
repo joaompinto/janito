@@ -246,14 +246,12 @@ if pytest is not None:
 
     def test_print_verbose_api_call_shows_messages_tail_only():
         """The request dump replaces the full messages list with its tail."""
-        from io import StringIO
-
-        from rich.console import Console
+        import json
+        from unittest.mock import Mock
 
         from janito.ui.display import _print_verbose_api_call
 
-        out = StringIO()
-        console = Console(file=out, width=120, force_terminal=True)
+        console = Mock()
         long_history = [
             {"role": "user", "content": "very early message, should not appear"},
             {"role": "assistant", "content": "early answer, should not appear"},
@@ -270,21 +268,16 @@ if pytest is not None:
         }
         _print_verbose_api_call(console, call_kwargs, tools_schemas=[])
 
-        rendered = out.getvalue()
-        # The summary notes the total count and that only the tail is shown.
-        assert "6 items (showing last 3)" in rendered
-        # The tail messages are present (truncated), the early ones are not.
-        assert "tail message" in rendered
-        assert "penultimate message" in rendered
-        assert "fourth message" in rendered
-        assert "very early message" not in rendered
-        assert "early answer" not in rendered
-        assert "middle message" not in rendered
-        # Long content is truncated instead of dumped in full.
-        assert "more chars" in rendered
-        assert "x" * 1000 not in rendered
-        # The scalar parameters survive untouched.
-        assert '"max_completion_tokens": 8192' in rendered
+        # Inspect the payload before Rich wraps it to the terminal width.
+        display = json.loads(console.print.call_args.args[0].renderable)
+        messages = display["messages"]
+        tail = messages["tail"]
+        assert len(tail) == 3
+        assert messages["_summary"] == f"{len(long_history)} items (showing last {len(tail)})"
+        assert tail[:-1] == long_history[-3:-1]
+        assert tail[-1]["content"].startswith("tail message")
+        assert len(tail[-1]["content"]) < len(long_history[-1]["content"])
+        assert display["max_completion_tokens"] == call_kwargs["max_completion_tokens"]
 
     def test_print_verbose_api_call_summarizes_tools():
         from io import StringIO

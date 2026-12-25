@@ -48,6 +48,9 @@ class ChatSocket {
         };
 
         this.ws.onclose = (e) => {
+            // The composer rolls back this connection's pending turns.
+            // Never replay frames left from a failed handshake on a new one.
+            this.pending.length = 0;
             console.warn('[WS] CLOSE', {
                 session: this.sessionId,
                 code: e.code,

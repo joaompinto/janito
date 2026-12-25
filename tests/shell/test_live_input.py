@@ -16,6 +16,25 @@ from janito.llm_clients.turn_input import get_turn_input
 from janito.tooling.prompting import get_prompt_handler
 
 
+@pytest.fixture(autouse=True)
+def _terminal(monkeypatch):
+    # Exercise the full prompt_toolkit application even on headless CI.
+    monkeypatch.setenv("TERM", "xterm-256color")
+
+
+def test_dumb_terminal_runs_turn_without_starting_busy_reader(monkeypatch):
+    monkeypatch.setenv("TERM", "dumb")
+    monkeypatch.setattr("janito.shell.interactive.sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr(BusyComposer, "__enter__", Mock(side_effect=AssertionError))
+    with create_pipe_input() as pipe, create_app_session(input=pipe, output=DummyOutput()):
+        shell = InteractiveShell(model="test", no_history=True, commands=[])
+        execute = Mock(return_value=True)
+        monkeypatch.setattr(shell, "_execute_turn", execute)
+        shell._run_turn("prompt", tools=[])
+        execute.assert_called_once_with("prompt", [])
+        assert get_turn_input() is None
+
+
 @pytest.mark.parametrize("key,mode", [
     ("\r", "steer"), ("\x1b[13;5u", "queue"),
     ("\x1b[27;5;13~", "queue"), ("\x1b\r", "queue"), ("\n", "queue"),

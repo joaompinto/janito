@@ -95,6 +95,14 @@ jobs:
         run: uv python install 3.12
       - name: Install dependencies (locked)
         run: uv sync --frozen --extra web --group dev --python 3.12
+      # Browser scenarios skip without JANITO_E2E_BROWSER; point them at
+      # the runner's Chrome and install the locked Playwright dependency,
+      # matching the old Python 3.12 matrix step this job replaced.
+      - name: Set up browser tests with the runner's Chrome
+        run: |
+          npm ci --prefix tests/e2e/browser --ignore-scripts --no-audit --no-fund
+          chrome="$(command -v google-chrome)"
+          echo "JANITO_E2E_BROWSER=$chrome" >> "$GITHUB_ENV"
       - name: Run end-to-end tests (real subprocess, fake LLM)
         run: >-
           uv run pytest tests/e2e/ -q

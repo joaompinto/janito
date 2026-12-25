@@ -233,6 +233,32 @@ class FakeLLMServer:
         self._httpd.server_close()
 
 
+def assert_steered_history(fake_llm: FakeLLMServer, saved: list[dict]) -> None:
+    """Both interfaces must apply steering after the tool and before either follow-up."""
+    fake_llm.assert_exhausted()
+    assert len(fake_llm.requests) == 4
+
+    def conversation(messages):
+        return [m for m in messages if m["role"] != "system"]
+
+    history = conversation(saved)
+    assert [m["role"] for m in history] == [
+        "user", "assistant", "tool", "user", "assistant", "user", "assistant", "user", "assistant",
+    ]
+    assert history[0]["content"] == "original"
+    call, = history[1]["tool_calls"]
+    assert history[2]["tool_call_id"] == call["id"]
+    assert json.loads(history[2]["content"])["success"] is True
+    assert [m["content"] for m in history[3:]] == [
+        "adjust", "adjusted", "first followup", "first answer", "second followup", "second answer",
+    ]
+    # Check the actual inputs at each model step, including the previous
+    # answer. A correct-looking final transcript alone could mask early sends.
+    for request, length in zip(fake_llm.requests, (1, 4, 6, 8), strict=True):
+        messages = conversation(request["body"]["messages"])
+        assert messages == history[:length]
+
+
 def free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

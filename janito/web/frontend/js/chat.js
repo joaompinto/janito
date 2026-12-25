@@ -178,12 +178,26 @@ function chatComponent() {
         // to that session's own store, regardless of which tab is visible.
         _createSocket(id) {
             const store = this._store(id);
+            let reloadOnOpen = false;
             const socket = new ChatSocket(id, {
                 onOpen: () => {
                     store.connection = 'connected';
                     this._reflectConnection(id);
+                    // The server may have completed the turn just before
+                    // transport loss. Reconcile with its saved transcript.
+                    if (reloadOnOpen && !store.dirty) this._loadHistory(id);
+                    reloadOnOpen = false;
                 },
                 onClose: () => {
+                    if (socket.manualClose) return;
+                    if (store.status !== 'idle' || store.pendingPrompts.length) {
+                        this._handleEvent({
+                            type: 'error',
+                            message: 'Connection lost. Check the conversation before resending pending messages.',
+                        }, store);
+                        store.dirty = false;
+                        reloadOnOpen = true;
+                    }
                     store.connection =
                         socket.reconnectAttempts < socket.maxReconnectAttempts
                             ? 'connecting' : 'disconnected';

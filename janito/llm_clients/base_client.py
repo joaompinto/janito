@@ -71,8 +71,11 @@ class UIConfig(Protocol):
     the composition point, so the API clients stay UI-free (issue #90).
     """
 
-    stream_runner: Callable | None
-    observer: TurnObserver
+    @property
+    def stream_runner(self) -> Callable | None: ...
+
+    @property
+    def observer(self) -> TurnObserver: ...
 
 
 @dataclass(frozen=True)
@@ -226,14 +229,9 @@ class Client:
         # executor routes tool calls to the MCP manager or the built-in
         # registry and tracks usage/used-files/changes around each call.
         mcp_manager, mcp_tools = _load_mcp(self.api_config.use_mcp)
-        tool_executor = self._create_tool_executor(mcp_manager)
+        turn_input = get_turn_input()
         tools_schemas = self._resolve_tools(tools, mcp_tools)
-
-        # Execution-time privilege gate (issue #87): the registry is complete
-        # (all tools load regardless of -r/-w/-x), so the session restriction
-        # is enforced here against the tools actually offered in this turn --
-        # the model may only call tools whose schemas were passed above.
-        tool_executor.allowed_tools = extract_tool_names(tools_schemas)
+        tool_executor = self._turn_executor(mcp_manager, tools_schemas, turn_input)
 
         logger.debug(f"Using {len(tools_schemas)} tools total")
 
@@ -274,7 +272,6 @@ class Client:
         # The report's provider / model / max tokens come from self.api_config,
         # handed to the observer alongside the stats when the turn finishes.
         token_stats: TurnInfo | None = None
-        turn_input = get_turn_input()
 
         while True:
             if turn_input is not None:
@@ -359,6 +356,14 @@ class Client:
             # elapsed wall-clock time, issue #99) and records the overall-use
             # accounting row (see RichTurnObserver).
             return self._finish_turn(full_content, reasoning_content, state, token_stats, turn_started)
+
+    def _turn_executor(self, mcp_manager, schemas, turn_input):
+        """Enforce this turn's offered tools and cancellation before each call."""
+        executor = self._create_tool_executor(mcp_manager)
+        executor.allowed_tools = extract_tool_names(schemas)
+        if turn_input is not None:
+            executor.check_cancelled = turn_input.raise_if_cancelled
+        return executor
 
     def _advance_turn(self, tool_calls, full_content, reasoning_content, state, tool_executor, turn_input):
         """Complete tools before steering, or seal the final-response boundary."""
