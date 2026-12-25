@@ -28,10 +28,11 @@ We welcome contributions to janito! This guide explains how to get involved.
    uv run pytest
    ```
 
-7. **Commit your changes**:
+7. **Commit your changes** (Conventional Commits — the PR bot enforces this
+   on the PR title, and code changes must update `CHANGELOG.md`):
    ```bash
    git add .
-   git commit -m "Add feature: my new feature"
+   git commit -m "feat: add my new feature"
    ```
 
 8. **Push to your fork**:
