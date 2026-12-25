@@ -5,6 +5,19 @@ name: CI
 # ruff errors because release/Docker publishing ran on tags with no
 # test gate (issue #214). The release and Docker workflows now also
 # require this job's equivalent before publishing.
+#
+# Layout (issue #215 follow-up): the Python matrix runs the unit/integration
+# suite only. tests/e2e drives the real `python -m janito` subprocess
+# (~5s of interpreter+openai import per invocation, 16 tests measured at
+# 282s serially), so running it 5x in the matrix only duplicated that cost
+# -- and subprocess coverage is invisible to the parent --cov anyway.
+# E2E therefore runs once, in its own job below. The fast frontend JS
+# checks (node --check + the composer node:test suite) get their own job
+# too; they previously ran nowhere in CI.
+#
+# Maintainers: mark `Test (Python 3.12)`, `E2E`, `Web JS`, and
+# `PR checks (title/changelog)` as required status checks in branch
+# protection -- required checks cannot be expressed in-repo.
 
 on:
   push:
@@ -15,11 +28,17 @@ on:
 permissions:
   contents: read
 
+# One run per PR/branch; a new push supersedes the previous run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Test (Python ${{ matrix.python-version }})
     # Pinned for reproducibility, consistent with the other workflows.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -41,12 +60,6 @@ jobs:
         run: uv python install ${{ matrix.python-version }}
       - name: Install dependencies (locked)
         run: uv sync --frozen --extra web --group dev --python ${{ matrix.python-version }}
-      - name: Set up browser tests with the runner's Chrome
-        if: matrix.python-version == '3.12'
-        run: |
-          npm ci --prefix tests/e2e/browser --ignore-scripts --no-audit --no-fund
-          chrome="$(command -v google-chrome)"
-          echo "JANITO_E2E_BROWSER=$chrome" >> "$GITHUB_ENV"
       - name: Lint (ruff, once)
         if: matrix.python-version == '3.12'
         run: uv run ruff check janito tests
@@ -57,9 +70,69 @@ jobs:
         run: uv run mypy --follow-imports=skip janito/tooling/schema.py
       - name: Run tests with coverage gate (once)
         if: matrix.python-version == '3.12'
+        # tests/e2e excluded here: it has its own job (below) on this same
+        # Python, and its subprocesses contribute no parent-process coverage.
         run: >-
-          uv run pytest tests/ -n auto -q
+          uv run pytest tests/ -n auto -q --ignore=tests/e2e
           --cov=janito --cov-report=term --cov-fail-under=70
       - name: Run tests
         if: matrix.python-version != '3.12'
-        run: uv run pytest tests/ -n auto -q
+        run: uv run pytest tests/ -n auto -q --ignore=tests/e2e
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies (locked)
+        run: uv sync --frozen --extra web --group dev --python 3.12
+      # Browser scenarios skip without JANITO_E2E_BROWSER; point them at
+      # the runner's Chrome and install the locked Playwright dependency,
+      # matching the old Python 3.12 matrix step this job replaced.
+      - name: Set up browser tests with the runner's Chrome
+        run: |
+          npm ci --prefix tests/e2e/browser --ignore-scripts --no-audit --no-fund
+          chrome="$(command -v google-chrome)"
+          echo "JANITO_E2E_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: Run end-to-end tests (real subprocess, fake LLM)
+        run: >-
+          uv run pytest tests/e2e/ -q
+          --junitxml=junit-e2e.xml
+      # tmp_path (server logs, PTY buffers) dies with the runner; the JUnit
+      # report is the durable failure signal. Upload it on every outcome so
+      # a red run is diagnosable from the PR page.
+      - name: Upload E2E JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-junit
+          path: junit-e2e.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  web-js:
+    name: Web JS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check frontend JS
+        run: |
+          for f in janito/web/frontend/js/*.js; do
+            node --check "$f"
+          done
+      - name: Run frontend composer tests
+        run: node --test tests/web/composer.test.cjs

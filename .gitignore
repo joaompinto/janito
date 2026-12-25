@@ -7,6 +7,10 @@ moonshot_env.txt
 .janito/
 tests/e2e/browser/node_modules/
 
+# Browser E2E dependencies (npm ci installs playwright-core here; the
+# manifest/lockfile are committed, node_modules never is)
+tests/e2e/browser/node_modules/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
