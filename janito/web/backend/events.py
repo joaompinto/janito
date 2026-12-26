@@ -80,6 +80,27 @@ class ReasoningEvent:
 
 
 @dataclass
+class SummaryEvent:
+    """Live summary of the original reasoning (emitted in addition to it)."""
+
+    text: str
+    offset: int = 0
+    end_offset: int | None = None
+    index: int = 0
+
+    type: ClassVar[str] = "reasoning_summary"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "type": self.type,
+            "text": self.text,
+            "offset": self.offset,
+            "end_offset": self.end_offset if self.end_offset is not None else self.offset,
+            "index": self.index,
+        }
+
+
+@dataclass
 class ToolCallEvent:
     """The model wants to call a tool."""
 
@@ -290,6 +311,7 @@ class ErrorEvent:
 AgentEvent = (
     TokenEvent
     | ReasoningEvent
+    | SummaryEvent
     | ToolCallEvent
     | ToolResultEvent
     | WaitingEvent

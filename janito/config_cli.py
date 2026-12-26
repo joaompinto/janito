@@ -30,6 +30,7 @@ import logging
 
 from .config_keys import (
     BOOL_VALUED_KEYS,
+    FLOAT_VALUED_KEYS,
     INT_VALUED_KEYS,
     LIST_VALUED_KEYS,
     MODEL_SCOPED_KEYS,
@@ -149,6 +150,14 @@ def _coerce_int_value(key: str, value) -> int:
         raise ValueError(f"Config key '{key}' requires an integer value, got: {value!r}") from None
 
 
+def _coerce_float_value(key: str, value) -> float:
+    """Coerce a config value to a float, raising ValueError on failure."""
+    try:
+        return float(value)
+    except ValueError:
+        raise ValueError(f"Config key '{key}' requires a numeric value, got: {value!r}") from None
+
+
 def _coerce_list_value(key: str, value) -> list[str]:
     """Coerce a config value to a list of tool names.
 
@@ -236,6 +245,8 @@ def _coerce_cli_value(key: str, base_key: str, value):
         value = validate_model_name(key.rsplit(".", 1)[0], value)
     if base_key in INT_VALUED_KEYS:
         value = _coerce_int_value(key, value)
+    if base_key in FLOAT_VALUED_KEYS:
+        value = _coerce_float_value(key, value)
     if base_key in BOOL_VALUED_KEYS:
         value = _coerce_bool_value(key, value)
     if base_key in LIST_VALUED_KEYS:

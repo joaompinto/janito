@@ -148,6 +148,11 @@ The server prints the URL it's listening on, then opens your default browser
 - **Streaming text** — tokens appear in real time over WebSocket
 - **Reasoning / thinking panel** — collapsible `💭 Reasoning` section that grows
   vertically to fit the entire thinking content (no height cap)
+- **Live reasoning summary** (optional, disabled by default) — when
+  `reasoning-summary` is enabled, a distinct clickable summary card appears
+  alongside the untouched reasoning panel; clicking it opens the original
+  reasoning card and shows the summary's offset reference. See
+  [Configuration — Reasoning summary](../configuration/index.md#reasoning-summary-reasoning-summary).
 - **Tool call cards** — tool name, arguments, permission badge
   (🟢 read / 🟡 write / 🔴 exec), live spinner, result preview, execution time
 - **Live tool output** — `report_*()` calls and subprocess stdout/stderr stream
@@ -376,6 +381,7 @@ Client → Server:  {"type": "prompt", "content": "list files"}
 Server → Client:  {"type": "waiting", "phase": "initial"}
 Server → Client:  {"type": "token", "content": "Here"}
 Server → Client:  {"type": "reasoning", "content": "Let me check..."}
+Server → Client:  {"type": "reasoning_summary", "text": "Checking the files...", "offset": 0, "end_offset": 42, "index": 1}
 Server → Client:  {"type": "tool_call", "id": "tc_1", "name": "ListFiles", "args": {...}, "permissions": "r"}
 Server → Client:  {"type": "tool_progress", "id": "tc_1", "level": "start", "message": "📁 Listing..."}
 Server → Client:  {"type": "tool_result", "id": "tc_1", "name": "ListFiles", "result": "..."}
@@ -383,6 +389,11 @@ Server → Client:  {"type": "usage", "total": 1234, "input": 1000, "output": 23
 Server → Client:  {"type": "done", "content": "Here are the files..."}
 Server → Client:  {"type": "error", "message": "API key invalid"}
 ```
+
+`reasoning_summary` events are optional (only when `reasoning-summary` is
+configured) and are always emitted in addition to `reasoning`; the original
+reasoning content is never replaced. Persisted assistant messages keep the
+summary segments in a separate optional `reasoning_summary` field.
 
 While a response is running, send `{"type": "prompt", "mode": "steer", "content": "focus on tests"}`
 to steer the next model step, or use `"mode": "queue"` for a separate follow-up.

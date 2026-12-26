@@ -21,6 +21,7 @@ the shared call-kwargs logic and accumulator classes come straight from the
 """
 
 import logging
+import queue
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -38,6 +39,7 @@ from janito.llm_adapters.responses import accumulator as responses_accumulator
 from janito.llm_adapters.responses import build_call_kwargs as build_responses_kwargs
 from janito.accounting_policy import record_turn_accounting
 from janito.llm_adapters.usage import TurnInfo
+from janito.reasoning_summary import ReasoningSummarizer, load_reasoning_summary_config
 from janito.runtime_config import resolve_runtime_config
 from janito.tooling.executor import extract_tool_names
 
@@ -47,6 +49,8 @@ from ..events import (
     DoneEvent,
     ErrorEvent,
     PromptStartedEvent,
+    ReasoningEvent,
+    SummaryEvent,
     WaitingEvent,
     usage_event_from_usage,
 )
@@ -55,6 +59,7 @@ from . import completions as completions_runner
 from . import dashscope as dashscope_runner
 from . import gemini as gemini_runner
 from . import responses as responses_runner
+from .reasoning import make_web_reasoning_summary_completion
 from .context import (
     DEFAULT_OUTPUT_TOKENS,
     MIN_REQUEST_OUTPUT_TOKENS,
@@ -143,12 +148,14 @@ def _runner_for(api_type: str) -> _Runner:
     raise ValueError(f"Unknown API type: {api_type}")
 
 
-def _build_assistant_message(acc: Any, full_content: str) -> dict:
+def _build_assistant_message(acc: Any, full_content: str, reasoning_summary: list[dict] | None = None) -> dict:
     """Build the assistant message dict from the accumulated turn."""
-    assistant_message = {"role": "assistant", "content": full_content}
+    assistant_message: dict[str, Any] = {"role": "assistant", "content": full_content}
     reasoning_content = acc.reasoning_content()
     if reasoning_content:
         assistant_message["reasoning_content"] = reasoning_content
+    if reasoning_summary is not None:
+        assistant_message["reasoning_summary"] = reasoning_summary
     # Native Gemini turns: keep the model's raw thought blocks (text +
     # signature) so stateless follow-up turns can resend them verbatim
     # (Gemini 3.x requires this for reasoning continuity).  Only the Gemini
@@ -357,20 +364,100 @@ def _apply_steering(messages: list[dict], steering_prompts: list[str] | None):
         yield PromptStartedEvent(content=content, mode="steer")
 
 
-async def _record_round(acc, full_content, messages, mcp_enabled, allowed_tool_names):
+def _drain_summary_events(summary_queue: queue.SimpleQueue, segments: list[dict]) -> list[SummaryEvent]:
+    """Drain completed background summary updates without blocking."""
+    events: list[SummaryEvent] = []
+    while True:
+        try:
+            update = summary_queue.get_nowait()
+        except queue.Empty:
+            break
+        data = update.to_dict() if hasattr(update, "to_dict") else dict(update)
+        segments.append(data)
+        events.append(
+            SummaryEvent(
+                text=str(data.get("text") or ""),
+                offset=int(data.get("offset") or 0),
+                end_offset=int(data.get("end_offset") or 0),
+                index=int(data.get("index") or 0),
+            )
+        )
+    return events
+
+
+def _make_web_summarizer(effective_provider: str | None, summary_queue: queue.SimpleQueue):
+    """Create the web reasoning summarizer when configured, else ``None``."""
+    try:
+        summary_config = load_reasoning_summary_config()
+        if not summary_config.is_active:
+            return None
+        complete = make_web_reasoning_summary_completion(summary_config, fallback_provider=effective_provider)
+        return ReasoningSummarizer(summary_config, complete, on_update=summary_queue.put)
+    except Exception:  # noqa: BLE001 - summary support is best effort and optional
+        logger.debug("Reasoning summary disabled", exc_info=True)
+        return None
+
+
+async def _stream_round_with_summary(
+    client,
+    runner,
+    model,
+    config,
+    tools_schemas,
+    messages,
+    context,
+    preserve_thinking,
+    reasoning_effort,
+    summarizer,
+    summary_queue,
+    round_summary_segments,
+    state,
+):
+    """Stream one model round, tapping reasoning into the optional summarizer."""
+    async for event in _stream_budgeted_round(
+        client,
+        runner,
+        model,
+        config,
+        tools_schemas,
+        messages,
+        context,
+        preserve_thinking,
+        reasoning_effort,
+    ):
+        if summarizer is not None and isinstance(event, ReasoningEvent):
+            summarizer.feed(event.content)
+        if isinstance(event, _CompletedRound):
+            state["completed"] = event
+        else:
+            yield event
+        for summary_event in _drain_summary_events(summary_queue, round_summary_segments):
+            yield summary_event
+    if summarizer is not None:
+        summarizer.finish_turn()
+    for summary_event in _drain_summary_events(summary_queue, round_summary_segments):
+        yield summary_event
+
+
+async def _record_round(acc, full_content, messages, mcp_enabled, allowed_tool_names, reasoning_summary=None):
     """Commit the model response and all its tool results before steering."""
     if acc.tool_calls_list():
+        kwargs = {
+            "thought_parts": getattr(acc, "thought_parts", None) or [],
+            "allowed_tools": allowed_tool_names,
+        }
+        if reasoning_summary is not None:
+            kwargs["reasoning_summary"] = reasoning_summary
         async for event in run_tool_turn(
             acc.tool_calls_list(),
             full_content,
             messages,
             mcp_enabled,
-            thought_parts=getattr(acc, "thought_parts", None) or [],
-            allowed_tools=allowed_tool_names,
+            **kwargs,
         ):
             yield event
     else:
-        messages.append(_build_assistant_message(acc, full_content))
+        messages.append(_build_assistant_message(acc, full_content, reasoning_summary))
 
 
 async def stream_prompt(
@@ -435,6 +522,9 @@ async def stream_prompt(
     max_output_tokens, preserve_thinking, reasoning_effort = _resolve_turn_config(effective_provider, model)
     context = request_context_for(effective_provider, model, max_output_tokens, len(messages))
 
+    summary_queue: queue.SimpleQueue = queue.SimpleQueue()
+    summarizer = _make_web_summarizer(effective_provider, summary_queue)
+
     messages.append({"role": "user", "content": prompt})
 
     # Cumulative turn totals: the usage of tool-call rounds would otherwise be
@@ -449,8 +539,9 @@ async def stream_prompt(
             yield event
         yield WaitingEvent(phase=phase)
         phase = "after_tools"
-        completed = None
-        async for event in _stream_budgeted_round(
+        state: dict = {"completed": None}
+        round_summary_segments: list[dict] = []
+        async for event in _stream_round_with_summary(
             client,
             runner,
             model,
@@ -460,11 +551,13 @@ async def stream_prompt(
             context,
             preserve_thinking,
             reasoning_effort,
+            summarizer,
+            summary_queue,
+            round_summary_segments,
+            state,
         ):
-            if isinstance(event, _CompletedRound):
-                completed = event
-            else:
-                yield event
+            yield event
+        completed = state["completed"]
         if completed is None:
             return
 
@@ -475,7 +568,14 @@ async def stream_prompt(
         # discarded when the tool round below continues the loop).
         turn_stats = _fold_turn_usage(turn_stats, acc)
 
-        async for ev in _record_round(acc, full_content, messages, mcp_enabled, allowed_tool_names):
+        async for ev in _record_round(
+            acc,
+            full_content,
+            messages,
+            mcp_enabled,
+            allowed_tool_names,
+            reasoning_summary=round_summary_segments if summarizer is not None else None,
+        ):
             yield ev
 
         # A steer received during the final text stream still gets a model
@@ -495,5 +595,7 @@ async def stream_prompt(
         # counters and the numeric cost estimate (issue #72).
         _record_web_turn(effective_provider, model, turn_stats)
 
+        for summary_event in _drain_summary_events(summary_queue, round_summary_segments):
+            yield summary_event
         yield DoneEvent(full_content=full_content, message_count=len(messages))
         return

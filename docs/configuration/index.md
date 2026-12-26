@@ -59,6 +59,15 @@ keys per provider **and** model (see the note below and
 | `disabled-tools` | per provider/model | External tools hidden from the model (e.g. `WebSearch` when native server-side search exists; comma-separated or JSON list) | derived default (`WebSearch` for native-search models) |
 | `used-files` | flat | Whether the end-of-turn `Used files` report is printed by the CLI/shell | `false` |
 | `steering` | flat | Whether busy submissions steer the active turn (`false` queues them as follow-ups instead) | `true` |
+| `reasoning-summary` | flat | Enable optional non-destructive live reasoning summaries (bool) | `false` |
+| `reasoning-summary-provider` | flat | Provider for the summary model (falls back to the active provider) | unset |
+| `reasoning-summary-model` | flat | Small model used to summarize reasoning; required when enabled | unset |
+| `reasoning-summary-endpoint` | flat | Optional API base URL override for the summary model (`reasoning-summary-base-url` also accepted) | provider default |
+| `reasoning-summary-api-key` | flat | Optional API key for the summary model (falls back to `JANITO_REASONING_SUMMARY_API_KEY`, then the provider's auth entry) | unset |
+| `reasoning-summary-interval` | flat | Minimum seconds between scheduled summary refreshes | `5` |
+| `reasoning-summary-window` | flat | Maximum characters of new reasoning tail sent per summary call | `4000` |
+| `reasoning-summary-max-tokens` | flat | Maximum output tokens for the summary model | `120` |
+| `reasoning-summary-timeout` | flat | Timeout in seconds for one summary call | `8` |
 | `role` | flat | Role in the built-in system prompt; overridden by `-R/--role` | `software developer` |
 | `system-prompt` | flat | Literal text used as the system prompt's `start` section | built-in base prompt |
 | `system-prompt-file` | flat | Path to a file whose content becomes the `start` section (`~` is expanded, relative paths resolve against the working directory); wins over `system-prompt` when both are set | unset |
@@ -214,6 +223,35 @@ that run in submission order after the current turn completes. The composer
 labels and shortcuts adapt: the terminal toolbar and the web button show
 **Queue** instead of **Steer**. Tool questions and cancellation are unaffected.
 
+### Reasoning summary (`reasoning-summary`)
+
+```bash
+janito --set reasoning-summary=True
+janito --set reasoning-summary-provider=deepseek
+janito --set reasoning-summary-model=deepseek-chat
+# Optional overrides:
+janito --set reasoning-summary-endpoint=https://api.deepseek.com
+janito --set reasoning-summary-api-key=sk-...   # or JANITO_REASONING_SUMMARY_API_KEY
+janito --set reasoning-summary-interval=5
+janito --set reasoning-summary-window=4000
+janito --set reasoning-summary-max-tokens=120
+janito --set reasoning-summary-timeout=8
+```
+
+Off by default. When enabled, janito buffers the model's original reasoning,
+periodically (and at turn end) asks the configured small model — with a clean
+context, no tools and a short timeout — to refresh a summary in at most two
+sentences, and emits summary updates that carry the character offset range in
+the original reasoning. The original reasoning content is never modified or
+replaced: the CLI prints the summary alongside the existing reasoning panel,
+and the web UI shows a distinct summary card that opens/expands the original
+reasoning and displays its offset reference. Summary updates are persisted in
+a separate `reasoning_summary` assistant-message field (old sessions without
+it continue to load normally). Only one summary call runs at a time; missing
+configuration, provider errors and timeouts are silent and never block the
+main turn. The flat keys above can alternatively be nested under a
+`reasoning_summary` object in `config.json`.
+
 ## Configuration Priority
 
 Configuration is resolved from local files — janito does **not** read any
@@ -228,8 +266,10 @@ overrides earlier):
 
 API keys are read from the per-provider key stored in `~/.config/janito/auth.json`
 (set with `--set-api-key <key> --provider <name>`). There is no environment
-variable fallback. Keys in `./.janito/auth.json` always take
-precedence over `~/.config/janito/auth.json`.
+variable fallback, except the explicit optional
+`JANITO_REASONING_SUMMARY_API_KEY` for the reasoning-summary model. Keys in
+`./.janito/auth.json` always take precedence over
+`~/.config/janito/auth.json`.
 
 > **Note:** When using CLI arguments, `--set` and `--set-api-key` must be run as **separate commands**. They cannot be combined in a single invocation.
 

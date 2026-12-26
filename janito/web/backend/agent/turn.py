@@ -22,6 +22,7 @@ async def run_tool_turn(
     use_mcp: bool,
     thought_parts: list[dict] | None = None,
     allowed_tools: set[str] | None = None,
+    reasoning_summary: list[dict] | None = None,
 ):
     """Execute one turn's tool calls, mutating ``messages`` and yielding events.
 
@@ -50,6 +51,8 @@ async def run_tool_turn(
     }
     if thought_parts:
         assistant_msg["thought_parts"] = thought_parts
+    if reasoning_summary:
+        assistant_msg["reasoning_summary"] = reasoning_summary
     messages.append(assistant_msg)
 
     for tc in tool_calls_list:

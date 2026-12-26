@@ -8,6 +8,7 @@ from collections.abc import Callable
 from .. import __version__
 from ..general_config import load_provider_from_config, resolve_api_type
 from ..llm_clients import APIConfig, RequestCancelled, build_api_config
+from ..reasoning_summary import load_reasoning_summary_config
 from ..runtime_config import resolve_runtime_config
 from ..shell import InteractiveShell
 from ..tooling.path_utils import display_path
@@ -201,7 +202,11 @@ def _make_turn_factory(
         # not be echoed) while keeping the injected TUI stream runner, so
         # the spinner / Enter-to-cancel still work.  The default keeps the
         # Rich observer.
-        observer = SilentTurnObserver() if silent else RichTurnObserver()
+        observer = (
+            SilentTurnObserver()
+            if silent
+            else RichTurnObserver(summary_config=load_reasoning_summary_config())
+        )
         return _make_turn_func(
             build_api_config(
                 api_type=resolve_api_type(cli_api_type, provider, model),
@@ -584,7 +589,7 @@ def run_single_prompt(args):
             ),
             ui_config=UIConfig(
                 stream_runner=_run_with_progress_bar,
-                observer=RichTurnObserver(),
+                observer=RichTurnObserver(summary_config=load_reasoning_summary_config()),
             ),
             session_verbose=args.verbose,
         )
