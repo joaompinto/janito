@@ -29,6 +29,53 @@ window.ChatMessagesMixin = {
         }
     },
 
+    // Append/update a live reasoning summary card. Consecutive updates merge
+    // into the same card (latest summary wins) so the web UI shows one
+    // updating box; the full update history is persisted separately.
+    _appendSummaryPart(m, update) {
+        const text = (update && update.text) || '';
+        if (!text) return;
+        const last = m.parts[m.parts.length - 1];
+        if (last && last.kind === 'summary') {
+            last.text = text;
+            last.offset = update.offset || 0;
+            last.endOffset = update.end_offset != null ? update.end_offset : last.offset;
+            last.index = update.index || 0;
+        } else {
+            m.parts.push({
+                kind: 'summary',
+                text,
+                offset: update.offset || 0,
+                endOffset: update.end_offset != null ? update.end_offset : (update.offset || 0),
+                index: update.index || 0,
+                open: true,
+            });
+        }
+    },
+
+    // Clicking a summary card opens the matching original reasoning card
+    // (best-effort positioning by character offset) so the CoT stays intact
+    // and one click away.
+    revealReasoning(msg, summaryPart) {
+        const target = summaryPart && summaryPart.offset ? summaryPart.offset : 0;
+        let cursor = 0;
+        let match = null;
+        for (const part of msg.parts || []) {
+            if (part.kind !== 'reasoning') continue;
+            const end = cursor + (part.text || '').length;
+            if (target >= cursor && target <= end) {
+                match = part;
+                break;
+            }
+            cursor = end;
+        }
+        if (!match) match = (msg.parts || []).find(part => part.kind === 'reasoning');
+        if (match) {
+            match.open = true;
+            msg.activeSummaryOffset = target;
+        }
+    },
+
     _newMessage(role, content = '') {
         const msg = {
             role,

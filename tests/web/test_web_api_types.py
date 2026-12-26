@@ -20,7 +20,7 @@ format when calling.
 
 These tests pin down:
 
-1. ``loop._runner_for`` dispatches each API type to its runner module;
+1. ``runners._runner_for`` dispatches each API type to its runner module;
 2. ``WebServerConfig`` carries ``--api-type`` (and reports it in CLI args);
 3. the per-type call-kwargs builders (Responses input items + tool
    conversion, Anthropic system/tool conversion, DashScope passthrough);
@@ -87,42 +87,42 @@ def test_loop_dispatches_each_api_type_to_its_runner():
     from janito.llm_adapters.responses import (
         build_call_kwargs as responses_build_call_kwargs,
     )
-    from janito.web.backend.agent import loop
+    from janito.web.backend.agent import runners
 
-    completions = loop._runner_for("Completions")
-    assert completions.build_call_kwargs is loop.completions_runner.build_call_kwargs
+    completions = runners._runner_for("Completions")
+    assert completions.build_call_kwargs is runners.completions_runner.build_call_kwargs
     assert completions.accumulator is completions_accumulator
-    assert completions.create_client is loop.completions_runner.create_client
-    assert completions.stream_turn_events is loop.completions_runner.stream_turn_events
+    assert completions.create_client is runners.completions_runner.create_client
+    assert completions.stream_turn_events is runners.completions_runner.stream_turn_events
 
-    responses = loop._runner_for("Responses")
+    responses = runners._runner_for("Responses")
     assert responses.build_call_kwargs is responses_build_call_kwargs
     assert responses.accumulator is responses_accumulator
-    assert responses.create_client is loop.responses_runner.create_client
-    assert responses.stream_turn_events is loop.responses_runner.stream_turn_events
+    assert responses.create_client is runners.responses_runner.create_client
+    assert responses.stream_turn_events is runners.responses_runner.stream_turn_events
 
-    anthropic = loop._runner_for("Anthropic")
+    anthropic = runners._runner_for("Anthropic")
     assert anthropic.build_call_kwargs is anthropic_build_call_kwargs
     assert anthropic.accumulator is anthropic_accumulator
-    assert anthropic.create_client is loop.anthropic_runner.create_client
-    assert anthropic.stream_turn_events is loop.anthropic_runner.stream_turn_events
+    assert anthropic.create_client is runners.anthropic_runner.create_client
+    assert anthropic.stream_turn_events is runners.anthropic_runner.stream_turn_events
 
-    dashscope = loop._runner_for("DashScope")
+    dashscope = runners._runner_for("DashScope")
     assert dashscope.build_call_kwargs is dashscope_build_call_kwargs
     assert dashscope.accumulator is dashscope_accumulator
-    assert dashscope.create_client is loop.dashscope_runner.create_client
-    assert dashscope.stream_turn_events is loop.dashscope_runner.stream_turn_events
+    assert dashscope.create_client is runners.dashscope_runner.create_client
+    assert dashscope.stream_turn_events is runners.dashscope_runner.stream_turn_events
 
-    gemini = loop._runner_for("Gemini")
+    gemini = runners._runner_for("Gemini")
     assert gemini.build_call_kwargs is gemini_build_call_kwargs
     assert gemini.accumulator is gemini_accumulator
-    assert gemini.create_client is loop.gemini_runner.create_client
-    assert gemini.stream_turn_events is loop.gemini_runner.stream_turn_events
+    assert gemini.create_client is runners.gemini_runner.create_client
+    assert gemini.stream_turn_events is runners.gemini_runner.stream_turn_events
 
     # Every API type (Completions included) resolves to its own runner module
     # -- the loop never falls back to an inline path.
     with pytest.raises(ValueError):
-        loop._runner_for("Bogus")
+        runners._runner_for("Bogus")
 
 
 def test_web_server_config_carries_api_type():

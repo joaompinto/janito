@@ -114,6 +114,28 @@
 .usage-cached { border-color: rgba(158, 206, 106, 0.35); background: rgba(158, 206, 106, 0.08); }
 
 /* Reasoning panel */
+.summary-panel {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan, var(--accent, #4cc9f0));
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--cyan, var(--accent, #4cc9f0)) 8%, var(--bg-secondary));
+    cursor: pointer;
+    font-size: 13px;
+}
+.summary-panel:hover { background: color-mix(in srgb, var(--cyan, var(--accent, #4cc9f0)) 14%, var(--bg-secondary)); }
+.summary-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--cyan, var(--accent, #4cc9f0));
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+.summary-offset { font-weight: 400; opacity: 0.8; font-size: 11px; }
+.summary-body { color: var(--text-secondary); white-space: pre-wrap; }
+
 .reasoning-panel {
     border: 1px solid var(--border);
     border-left: 3px solid var(--magenta);

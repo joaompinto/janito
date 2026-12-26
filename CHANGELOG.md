@@ -15,6 +15,7 @@ Changes since `v4.58.0` (2026-12-22).
   and headless Chrome. They also exercise terminal cancellation, session
   resume after configuration migration, and web chat recovery.
 - PR auto-check bot (`.github/workflows/pr-checks.yml`, `scripts/pr_checks.py`): Conventional Commit title and `CHANGELOG.md` checks for code changes, a sticky summary comment on every PR (fork PRs included, via `pull_request_target` with base-branch-only checkout), and path-based labels; plus a PR template and weekly Dependabot updates for GitHub Actions.
+- Optional non-destructive live reasoning summarization (`reasoning-summary` config, disabled by default): a background single-flight small-model call updates a short summary with original-reasoning offsets, rendered alongside the untouched reasoning in the CLI and as a distinct clickable summary card in the web UI. Web summaries stream as `reasoning_summary` events and persist in a separate `reasoning_summary` message field; errors/timeouts stay silent and never block the main turn.
 
 ### Changed
 

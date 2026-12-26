@@ -35,6 +35,15 @@ window.ChatHistoryMixin = {
                 if (msg.reasoning_content) {
                     this._appendReasoningPart(current, msg.reasoning_content, true);
                 }
+                // Persisted live summaries live in a separate optional field;
+                // older sessions simply lack it.
+                if (Array.isArray(msg.reasoning_summary)) {
+                    for (const summary of msg.reasoning_summary) {
+                        if (summary && summary.text) {
+                            this._appendSummaryPart(current, summary);
+                        }
+                    }
+                }
                 if (msg.content) {
                     this._appendTextPart(current, msg.content, '\n\n');
                 }

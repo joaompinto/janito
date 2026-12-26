@@ -22,6 +22,7 @@ from ..llm_clients.api_config import APIConfig
 from .display import (
     _display_content,
     _display_reasoning,
+    _display_reasoning_summary,
     _print_verbose_api_call,
     _print_verbose_api_response,
     _print_verbose_info,
@@ -46,11 +47,36 @@ class RichTurnObserver(NullObserver):
     ``Console(file=...)`` to capture the output.
     """
 
-    def __init__(self, console: Console | None = None) -> None:
+    def __init__(
+        self,
+        console: Console | None = None,
+        *,
+        summary_config=None,
+        summary_complete=None,
+    ) -> None:
         self.console = console or Console()
+        self.summarizer = None
+        if summary_config is not None and summary_config.is_active:
+            try:
+                from ..reasoning_summary import ReasoningSummarizer
+
+                complete = summary_complete
+                if complete is None:
+                    from ..llm_clients.reasoning_summary import make_reasoning_summary_completion
+
+                    complete = make_reasoning_summary_completion(summary_config)
+                self.summarizer = ReasoningSummarizer(summary_config, complete, on_update=self.on_reasoning_summary)
+            except Exception:  # noqa: BLE001 - missing/broken summary config stays silently disabled
+                logger.debug("Reasoning summary disabled", exc_info=True)
+                self.summarizer = None
 
     def on_reasoning(self, content: str) -> None:
         _display_reasoning(content, self.console)
+        if self.summarizer is not None:
+            self.summarizer.feed(content)
+
+    def on_reasoning_summary(self, update: Any) -> None:
+        _display_reasoning_summary(update, self.console)
 
     def on_message(self, content: str) -> None:
         _display_content(content, self.console)
@@ -165,6 +191,8 @@ class RichTurnObserver(NullObserver):
         API clients nor the CLI carry it; the rendered report (used files +
         token-usage summary) is delegated to :func:`display_turn_usage`.
         """
+        if self.summarizer is not None:
+            self.summarizer.finish_turn()
         _record_accounting(token_stats, api_config)
         display_turn_usage(token_stats, api_config, console=self.console)
 

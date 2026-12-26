@@ -206,6 +206,17 @@ def _display_reasoning(reasoning_content: str, console: Console) -> None:
         logger.debug("Reasoning content displayed")
 
 
+def _display_reasoning_summary(update: Any, console: Console) -> None:
+    """Display a live reasoning summary line with its original-reasoning offset."""
+    text = getattr(update, "text", "") or ""
+    if not text:
+        return
+    offset = getattr(update, "offset", 0)
+    end_offset = getattr(update, "end_offset", offset)
+    line = Text(f"Summary @{offset}-{end_offset}: {text}", style="italic cyan")
+    console.print(line)
+
+
 def _display_content(full_content: str, console: Console) -> None:
     """Display the assembled response using rich markdown."""
     if full_content:
