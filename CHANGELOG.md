@@ -21,6 +21,8 @@ Changes since `v4.58.0` (2026-12-22).
 
 - CI now runs the subprocess E2E suite once in its own `E2E` job instead of in every Python matrix entry, uploads a JUnit artifact, and bounds jobs with timeouts and PR-run cancellation.
 - CI gained a `Web JS` job (`node --check` on frontend JS plus the composer `node:test` suite), which previously ran in no CI job.
+- Web favicon gradient now uses the theme palette (`--accent` `#2f5fdd` to `--magenta` `#7a52e0` from `css/tokens.css`) instead of an ad-hoc blue, and gains `role`/`aria-label` for accessibility.
+- GitHub Actions dependencies bumped: `astral-sh/setup-uv` 10.4.2, `actions/upload-artifact` v7, `actions/setup-node` v7, `docker/setup-buildx-action` v4, `docker/login-action` v4, `docker/metadata-action` v6 and `docker/build-push-action` v7.
 - **Provider model catalogs updated for OpenAI, Anthropic and Google**
   (verified against the official pricing/model pages on 2026-12-22):
   - OpenAI: added `gpt-6.3-astra`, `gpt-6.2-sol` (new default) and
