@@ -18,6 +18,8 @@ from janito.reasoning_summary import (
 )
 from janito.runtime_config import resolve_runtime_config
 
+from .runners import _runner_for
+
 
 def make_web_reasoning_summary_completion(
     summary_config: ReasoningSummaryConfig,
@@ -40,7 +42,6 @@ def make_web_reasoning_summary_completion(
         api_key = summary_config.api_key
 
     from ..config import WebServerConfig
-    from .loop import _runner_for
 
     runner = _runner_for(api_type)
     web_config = WebServerConfig(

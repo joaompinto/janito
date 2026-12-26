@@ -22,21 +22,12 @@ the shared call-kwargs logic and accumulator classes come straight from the
 
 import logging
 import queue
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
 from janito.general_config import get_active_provider, resolve_api_type
 from janito.model_settings import resolve_model_settings
-from janito.llm_adapters.anthropic import accumulator as anthropic_accumulator
-from janito.llm_adapters.anthropic import build_call_kwargs as build_anthropic_kwargs
-from janito.llm_adapters.completions import accumulator as completions_accumulator
-from janito.llm_adapters.dashscope import accumulator as dashscope_accumulator
-from janito.llm_adapters.dashscope import build_call_kwargs as build_dashscope_kwargs
-from janito.llm_adapters.gemini import accumulator as gemini_accumulator
-from janito.llm_adapters.gemini import build_call_kwargs as build_gemini_kwargs
-from janito.llm_adapters.responses import accumulator as responses_accumulator
-from janito.llm_adapters.responses import build_call_kwargs as build_responses_kwargs
 from janito.accounting_policy import record_turn_accounting
 from janito.llm_adapters.usage import TurnInfo
 from janito.reasoning_summary import ReasoningSummarizer, load_reasoning_summary_config
@@ -54,12 +45,8 @@ from ..events import (
     WaitingEvent,
     usage_event_from_usage,
 )
-from . import anthropic as anthropic_runner
-from . import completions as completions_runner
-from . import dashscope as dashscope_runner
-from . import gemini as gemini_runner
-from . import responses as responses_runner
 from .reasoning import make_web_reasoning_summary_completion
+from .runners import _runner_for
 from .context import (
     DEFAULT_OUTPUT_TOKENS,
     MIN_REQUEST_OUTPUT_TOKENS,
@@ -85,67 +72,6 @@ def _resolve_turn_config(effective_provider, model):
         fallback_max_output_tokens=DEFAULT_OUTPUT_TOKENS,
         exact_model_output_limit=True,
     )
-
-
-@dataclass(frozen=True)
-class _Runner:
-    """Per-API runner for the web agent loop.
-
-    Bundles the web-only glue (client creation, event streaming) from the
-    runner module with the shared call-kwargs builder and accumulator class
-    from the ``janito.llm_adapters`` adapters, so the loop keeps a single uniform
-    interface per API type.
-    """
-
-    create_client: Callable[..., Any]
-    build_call_kwargs: Callable[..., dict]
-    accumulator: type
-    stream_turn_events: Callable[..., Any]
-
-
-def _runner_for(api_type: str) -> _Runner:
-    """Return the runner for an API type.
-
-    Every API type (Completions included) has its own runner module under
-    ``janito.web.backend.agent``, so this never falls back to a built-in
-    inline path.
-    """
-    if api_type == "Completions":
-        return _Runner(
-            completions_runner.create_client,
-            completions_runner.build_call_kwargs,
-            completions_accumulator,
-            completions_runner.stream_turn_events,
-        )
-    if api_type == "Responses":
-        return _Runner(
-            responses_runner.create_client,
-            build_responses_kwargs,
-            responses_accumulator,
-            responses_runner.stream_turn_events,
-        )
-    if api_type == "Anthropic":
-        return _Runner(
-            anthropic_runner.create_client,
-            build_anthropic_kwargs,
-            anthropic_accumulator,
-            anthropic_runner.stream_turn_events,
-        )
-    if api_type == "DashScope":
-        return _Runner(
-            dashscope_runner.create_client,
-            build_dashscope_kwargs,
-            dashscope_accumulator,
-            dashscope_runner.stream_turn_events,
-        )
-    if api_type == "Gemini":
-        return _Runner(
-            gemini_runner.create_client,
-            build_gemini_kwargs,
-            gemini_accumulator,
-            gemini_runner.stream_turn_events,
-        )
-    raise ValueError(f"Unknown API type: {api_type}")
 
 
 def _build_assistant_message(acc: Any, full_content: str, reasoning_summary: list[dict] | None = None) -> dict:
