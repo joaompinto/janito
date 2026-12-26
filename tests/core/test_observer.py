@@ -27,6 +27,7 @@ from janito.ui.observer import RichTurnObserver, SilentTurnObserver  # noqa: E40
 
 _PROTOCOL_METHODS = (
     "on_reasoning",
+    "on_reasoning_summary",
     "on_message",
     "on_verbose_info",
     "on_verbose_call",
@@ -64,6 +65,7 @@ class TestTurnObserverProtocol:
         obs = NullObserver()
         # Every protocol method must be callable without raising.
         obs.on_reasoning("think")
+        obs.on_reasoning_summary(None)
         obs.on_message("hello")
         obs.on_verbose_info(base_url=None, model="m", mcp_manager=None, backend_default="api.openai.com")
         obs.on_verbose_call({}, [])
@@ -213,6 +215,7 @@ class TestSilentTurnObserver:
         all dropped -- the silent observer has no console to write to."""
         obs = SilentTurnObserver()
         obs.on_reasoning("think")
+        obs.on_reasoning_summary(None)
         obs.on_message("hello")
         obs.on_verbose_info(base_url=None, model="m", mcp_manager=None, backend_default="api.openai.com")
         obs.on_verbose_call({}, [])

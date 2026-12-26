@@ -12,6 +12,19 @@
                                  all part variants are wrapped in one div. -->
                             <template x-for="(part, pi) in msg.parts" :key="pi">
                                 <div>
+                                    <!-- Live reasoning summary card (click reveals original CoT) -->
+                                    <template x-if="part.kind === 'summary'">
+                                        <div class="summary-panel" @click="revealReasoning(msg, part)"
+                                             :title="'Open original reasoning at offset ' + part.offset">
+                                            <div class="summary-header">
+                                                <span>🧭 Reasoning summary</span>
+                                                <span class="summary-offset"
+                                                      x-text="'offset ' + part.offset + '–' + part.endOffset"></span>
+                                            </div>
+                                            <div class="summary-body" x-text="part.text"></div>
+                                        </div>
+                                    </template>
+
                                     <!-- Reasoning card -->
                                     <template x-if="part.kind === 'reasoning'">
                                         <div class="reasoning-panel">

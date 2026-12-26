@@ -25,7 +25,7 @@ function component({ realSocket = false } = {}) {
         },
     });
     const root = path.resolve(__dirname, '../../janito/web/frontend/js');
-    for (const name of ['websocket', 'chatStore', 'chatEvents', 'chatMessages', 'chatScroll', 'chat']) {
+    for (const name of ['websocket', 'chatStore', 'chatEvents', 'chatMessages', 'chatScroll', 'chatHistory', 'chat']) {
         vm.runInContext(fs.readFileSync(path.join(root, name + '.js'), 'utf8'), context);
     }
     const comp = context.chatComponent();
@@ -297,4 +297,70 @@ test('the steering flag defaults to enabled and follows the active session on ta
     assert.equal(comp.steeringEnabled, true);
     comp.openSession('active');
     assert.equal(comp.steeringEnabled, false);
+});
+
+test('reasoning_summary event adds a distinct card and click reveals the original CoT', () => {
+    const { comp, store } = component();
+    comp.input = 'hello';
+    comp.sendPrompt();
+    comp._handleEvent({ type: 'reasoning', content: 'abcdef' }, store);
+    comp._handleEvent({
+        type: 'reasoning_summary',
+        text: 'first summary',
+        offset: 0,
+        end_offset: 3,
+        index: 1,
+    }, store);
+    const msg = store.current;
+    const reasoning = msg.parts.find(part => part.kind === 'reasoning');
+    const summary = msg.parts.find(part => part.kind === 'summary');
+    assert.equal(reasoning.text, 'abcdef');
+    assert.equal(summary.text, 'first summary');
+    assert.equal(summary.offset, 0);
+    assert.equal(summary.endOffset, 3);
+
+    // Consecutive updates refresh the same summary card.
+    comp._handleEvent({
+        type: 'reasoning_summary',
+        text: 'second summary',
+        offset: 2,
+        end_offset: 6,
+        index: 2,
+    }, store);
+    const summaries = msg.parts.filter(part => part.kind === 'summary');
+    assert.equal(summaries.length, 1);
+    assert.equal(summaries[0].text, 'second summary');
+    assert.equal(summaries[0].offset, 2);
+
+    reasoning.open = false;
+    comp.revealReasoning(msg, summaries[0]);
+    assert.equal(reasoning.open, true);
+    assert.equal(msg.activeSummaryOffset, 2);
+});
+
+test('history reconstruction loads persisted summaries and tolerates old sessions', () => {
+    const { comp } = component();
+    const oldUi = comp._historyToUi([
+        { role: 'user', content: 'q' },
+        { role: 'assistant', content: 'a', reasoning_content: 'old thinking' },
+    ]);
+    const oldAssistant = oldUi.find(msg => msg.role === 'assistant');
+    assert.ok(oldAssistant.parts.some(part => part.kind === 'reasoning' && part.text === 'old thinking'));
+    assert.equal(oldAssistant.parts.some(part => part.kind === 'summary'), false);
+
+    const newUi = comp._historyToUi([
+        { role: 'user', content: 'q' },
+        {
+            role: 'assistant',
+            content: 'a',
+            reasoning_content: 'new thinking',
+            reasoning_summary: [{ text: 'short', offset: 0, end_offset: 4, index: 1 }],
+        },
+    ]);
+    const assistant = newUi.find(msg => msg.role === 'assistant');
+    const reasoning = assistant.parts.find(part => part.kind === 'reasoning');
+    const summary = assistant.parts.find(part => part.kind === 'summary');
+    assert.equal(reasoning.text, 'new thinking');
+    assert.equal(summary.text, 'short');
+    assert.equal(summary.offset, 0);
 });

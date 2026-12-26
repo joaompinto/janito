@@ -30,6 +30,12 @@ const CHAT_EVENT_HANDLERS = {
         if (c.isActive) c.comp._scrollToBottom();
     },
 
+    reasoning_summary(c) {
+        // Emitted in addition to the original reasoning; never replaces it.
+        c.comp._appendSummaryPart(c.msg, c.event);
+        if (c.isActive) c.comp._scrollToBottom();
+    },
+
     tool_call(c) {
         c.comp._setStatus(c.store, 'tool_running');
         if (c.isActive) c.comp.status = 'tool_running';

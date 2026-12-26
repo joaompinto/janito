@@ -56,6 +56,10 @@ class TurnObserver(Protocol):
         """A thinking/reasoning fragment finished streaming (once per round)."""
         ...
 
+    def on_reasoning_summary(self, update: Any) -> None:
+        """A background summary update for the original reasoning (if enabled)."""
+        ...
+
     def on_message(self, content: str) -> None:
         """A content fragment finished streaming (once per round)."""
         ...
@@ -166,6 +170,9 @@ class NullObserver:
     """
 
     def on_reasoning(self, content: str) -> None:
+        pass
+
+    def on_reasoning_summary(self, update: Any) -> None:
         pass
 
     def on_message(self, content: str) -> None:

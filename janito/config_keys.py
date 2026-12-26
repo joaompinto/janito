@@ -32,10 +32,27 @@ MODEL_SCOPED_KEYS = {
 LIST_VALUED_KEYS = {"disabled-tools"}
 
 # Config keys whose values should be coerced to int when set via CLI.
-INT_VALUED_KEYS = {"max-input-tokens", "max-output-tokens"}
+INT_VALUED_KEYS = {
+    "max-input-tokens",
+    "max-output-tokens",
+    "reasoning-summary-window",
+    "reasoning-summary-max-tokens",
+}
+
+# Config keys whose values should be coerced to float when set via CLI.
+FLOAT_VALUED_KEYS = {
+    "reasoning-summary-interval",
+    "reasoning-summary-timeout",
+}
 
 # Config keys whose values should be coerced to bool when set via CLI.
-BOOL_VALUED_KEYS = {"stateless-mode", "used-files", "steering"}
+BOOL_VALUED_KEYS = {
+    "stateless-mode",
+    "used-files",
+    "steering",
+    "reasoning-summary",
+    "reasoning-summary-enabled",
+}
 
 
 def split_model_scoped_key(key: str) -> tuple[str, str, str] | None:
