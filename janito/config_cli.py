@@ -20,8 +20,8 @@ validated and canonicalized when set (see
 
 Setting a ``model`` value validates the name against the provider's built-in
 models (the base provider's models for variants), rejecting unknown names
-with the available models listed; the ``custom`` and ``openrouter`` providers
-accept any model name.  A matching name is stored in its canonical casing
+with the available models listed; the ``custom``, ``openrouter`` and
+``aiapi-network`` providers accept any model name.  A matching name is stored in its canonical casing
 (see :func:`janito.providers.validation.validate_model_name`).
 """
 

@@ -8,3 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased](https://github.com/joaompinto/janito/compare/v4.59.0...HEAD)
 
 Changes since `v4.59.0` (2026-12-26).
+
+### Added
+
+- **Provider: AI API (aiapi.network)** -- new built-in `aiapi-network` provider (OpenAI-compatible
+  Chat Completions). Like `openrouter` it has no default model and accepts any model name.

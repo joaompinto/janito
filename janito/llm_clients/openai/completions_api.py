@@ -10,6 +10,7 @@ from openai import AuthenticationError, NotFoundError, OpenAI
 
 # Import the tool executor (routes tool calls to the MCP manager or the
 # built-in registry and tracks usage/used-files/changes around each call)
+from ...providers.aiapi_network.client import drop_openai_account_headers
 from ...tooling.executor import ToolExecutor
 
 # Resolved, immutable per-session configuration (issue #70): the turn
@@ -107,7 +108,7 @@ class CompletionsClient(Client):
 
     def _create_sdk_client(self, base_url, api_key):
         # base_url can be None for standard OpenAI
-        return OpenAI(api_key=api_key, base_url=base_url)
+        return drop_openai_account_headers(OpenAI(api_key=api_key, base_url=base_url), base_url)
 
     def _create_tool_executor(self, mcp_manager):
         return ToolExecutor(mcp_manager)
