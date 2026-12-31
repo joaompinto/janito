@@ -31,7 +31,7 @@ If no prompt is given, janito starts an interactive chat shell.
 | `--set-api-key <key>` | Set the API key for a provider. Uses `--provider`, or falls back to the configured default provider (`--set provider=<name>`) when `--provider` is omitted; errors if neither is available. If a key is already stored, janito warns and prompts for confirmation before overwriting; use `-f`/`--force` to overwrite without prompting. |
 | `-f`, `--force` | Overwrite an existing API key without prompting (used with `--set-api-key`) |
 | `-p`, `--provider <name>` | Provider name (e.g., `openai`, `custom`). Always validated against the supported providers; unknown names are rejected. |
-| `-m`, `--model <name>` | Model name (overrides the provider's configured model). Validated against the provider's built-in models; `openrouter` and `custom` accept any name |
+| `-m`, `--model <name>` | Model name (overrides the provider's configured model). Validated against the provider's built-in models; `openrouter`, `aiapi-network` and `custom` accept any name |
 | `--list-keys` | List configured providers and keys (with `-l`/`--local`, shows both the local and the global auth files) |
 | `--list-models` | List all config-available models for the active provider (`--provider`, or the provider defined in `config.json`) and exit |
 | `--show-providers` | List all supported providers and their built-in defaults (model, API types, endpoint, token limits, thinking/reasoning, built-in tools per API type), followed by the registered provider variants |
@@ -273,7 +273,7 @@ Values stored in `~/.config/janito/config.json` via `--set`. Keys are scoped:
 
 | Key | Scope | Description | Default |
 |-----|-------|-------------|---------|
-| `provider` | flat | Provider name (`openai`, `google`, `custom`, `alibaba`, `deepseek`, `minimax`, `meta`, `xiaomi`, `moonshot`, `zai`, `xai`, `mistral`, `anthropic`, `apertus`, `atria`, `opencode-go`, `openrouter`) | `openai` |
+| `provider` | flat | Provider name (`openai`, `google`, `custom`, `alibaba`, `deepseek`, `minimax`, `meta`, `xiaomi`, `moonshot`, `zai`, `xai`, `mistral`, `anthropic`, `apertus`, `atria`, `opencode-go`, `openrouter`, `aiapi-network`) | `openai` |
 | `model` | provider-scoped | Model name | provider built-in default |
 | `endpoint` | provider-scoped | API endpoint URL (required for `custom`) | provider built-in default |
 | `max-input-tokens` | model-scoped | Maximum input tokens (context window) | model built-in |

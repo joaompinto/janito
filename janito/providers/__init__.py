@@ -15,6 +15,7 @@ every CONFIG option (with example values).
 """
 
 from .alibaba.config import PROVIDER_CONFIG as _ALIBABA_CONFIG
+from .aiapi_network.config import PROVIDER_CONFIG as _AIAPI_NETWORK_CONFIG
 from .anthropic.config import PROVIDER_CONFIG as _ANTHROPIC_CONFIG
 from .apertus.config import PROVIDER_CONFIG as _APERTUS_CONFIG
 from .atria.config import PROVIDER_CONFIG as _ATRIA_CONFIG
@@ -62,6 +63,8 @@ _PROVIDER_CONFIGS: dict[str, dict] = {
     # placeholder "custom" model entry only carries built-in defaults (the
     # default API type).  See ``janito/providers/openrouter/config.py``.
     "openrouter": _OPENROUTER_CONFIG,
+    # Aggregator like OpenRouter: any model name, picked by the user.
+    "aiapi-network": _AIAPI_NETWORK_CONFIG,
     # Special case: requires an endpoint from config (--set endpoint) and has
     # no built-in default model (and therefore no built-in model entries).
     "custom": _CUSTOM_CONFIG,

@@ -15,6 +15,7 @@ import logging
 
 from janito.llm_adapters.completions import CompletionsTurnAccumulator
 from janito.llm_adapters.completions import build_call_kwargs as _build_base_call_kwargs
+from janito.providers.aiapi_network.client import drop_openai_account_headers
 
 from .stream_utils import emit_stream_events
 
@@ -25,7 +26,7 @@ def create_client(base_url, api_key):
     """Create the async OpenAI SDK client (base_url may be ``None``)."""
     from openai import AsyncOpenAI
 
-    return AsyncOpenAI(api_key=api_key, base_url=base_url)
+    return drop_openai_account_headers(AsyncOpenAI(api_key=api_key, base_url=base_url), base_url)
 
 
 def build_call_kwargs(

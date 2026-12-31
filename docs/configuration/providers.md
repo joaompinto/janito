@@ -42,6 +42,7 @@ The API type is selected per provider with `--set api-type=...` (see the
 | `atria` | Atria (Atria-Dawn-Preview) |
 | `opencode-go` | OpenCode Go (subscription gateway for OpenCode Go models) |
 | `openrouter` | OpenRouter (aggregator of many models) |
+| `aiapi-network` | AI API (aiapi.network) (aggregator of many models) |
 
 !!! note
     The provider name is always validated against this list. Whenever you pass
@@ -51,13 +52,14 @@ The API type is selected per provider with `--set api-type=...` (see the
 
 !!! note
     The model name is validated the same way. For providers with built-in
-    model entries (every provider except `openrouter` and `custom`), `--model`
+    model entries (every provider except `openrouter`, `aiapi-network` and
+    `custom`), `--model`
     and `--set model=...` accept only the provider's built-in models; an
     unknown name is rejected with the available models listed. Model-scoped
     settings (`--set max-output-tokens=...`, `--set effort=...`, ...)
     are likewise only available for those built-in models — arbitrary model
-    names cannot be configured for these providers. `openrouter` (an
-    aggregator) and `custom` (any OpenAI-compatible endpoint) have no built-in
+    names cannot be configured for these providers. `openrouter` and
+    `aiapi-network` (aggregators) and `custom` (any OpenAI-compatible endpoint) have no built-in
     model list, so **any** model name and its settings are accepted there.
     `janito --list-models` shows the accepted names for the active provider.
 
@@ -1165,8 +1167,8 @@ Unlike most providers, OpenRouter has **no built-in default model** -- it
 aggregates thousands of models, so janito cannot pick one for you. Its
 provider config uses the `custom` placeholder as the default model, which is
 **not** a real model name: you must supply the model explicitly, either per
-call with `--model` or persistently in the config. As one of the two
-providers without a built-in model list (`custom` is the other), OpenRouter
+call with `--model` or persistently in the config. Like the other
+providers without a built-in model list (`aiapi-network` and `custom`), OpenRouter
 accepts **any** model name — the model-selection restriction that applies to
 other providers (see the note at the top of this page) does not apply here:
 
@@ -1202,6 +1204,36 @@ OpenRouter model IDs use the `vendor/model` form (e.g.
 The `openrouter` provider talks to OpenRouter's OpenAI-compatible endpoint
 (`https://openrouter.ai/api/v1`) through the standard **Chat Completions**
 API, so its built-in API type is `Completions`.
+
+## AI API (aiapi.network)
+
+Use [AI API](https://aiapi.network) to access models from many labs with one
+key, through an OpenAI-compatible endpoint.
+
+> **Get an API key:** Create one at [aiapi.network/keys](https://aiapi.network/keys).
+
+### Configuration
+
+Like OpenRouter, AI API has **no built-in default model** and accepts **any**
+model name, so pick one with `--model` or store it in the config:
+
+```bash
+# Step 1: Set provider and store the API key
+janito --set provider=aiapi-network
+janito --set-api-key="your-aiapi-network-api-key" --provider aiapi-network
+# Step 2: Set a model (required -- no default)
+janito --provider aiapi-network --set model=deepseek-v4.1-flash
+# Step 3: Run prompt
+janito "Explain quantum computing"
+```
+
+Model IDs have no vendor prefix (e.g. `deepseek-v4.1-flash`, `gpt-6.1-terra`).
+
+### API Type
+
+The `aiapi-network` provider talks to `https://api.aiapi.network/v1` through
+the standard **Chat Completions** API, so its built-in API type is
+`Completions`.
 
 ## OpenCode Go
 
